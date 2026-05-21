@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Human Memory Camera Engine</title>
+  <meta name="description" content="Turn dog story scenarios into ultra-realistic smartphone photo prompts that look like genuine human memories." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,500;1,8..60,300;1,8..60,400&display=swap" rel="stylesheet" />
+
+  <!-- React + Babel -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       TOKENS & RESET
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+
+    :root {
+      /* Surface */
+      --bg:        #FAFAF8;
+      --bg-2:      #F4F3F0;
+      --bg-3:      #ECEAE5;
+      --surface:   #FFFFFF;
+
+      /* Borders */
+      --border:    rgba(0,0,0,0.08);
+      --border-md: rgba(0,0,0,0.13);
+      --border-hv: rgba(0,0,0,0.22);
+
+      /* Text */
+      --text-1:    #1A1916;
+      --text-2:    #5A5852;
+      --text-3:    #9C9890;
+      --text-inv:  #FAFAF8;
+
+      /* Accent - warm amber */
+      --accent:    #C4832A;
+      --accent-bg: #FDF4E7;
+      --accent-bd: rgba(196,131,42,0.25);
+
+      /* Semantic card colors */
+      --c-scene:   #185FA5;
+      --c-scene-bg:#E8F1FB;
+      --c-scene-bd:rgba(24,95,165,0.18);
+
+      --c-intent:  #0F6E56;
+      --c-intent-bg:#E2F5EE;
+      --c-intent-bd:rgba(15,110,86,0.18);
+
+      --c-camera:  #854F0B;
+      --c-camera-bg:#FAF0DD;
+      --c-camera-bd:rgba(133,79,11,0.18);
+
+      --c-realism: #8B3520;
+      --c-realism-bg:#FAECE8;
+      --c-realism-bd:rgba(139,53,32,0.18);
+
+      --c-prompt:  #4A3FB0;
+      --c-prompt-bg:#EDEEFB;
+      --c-prompt-bd:rgba(74,63,176,0.25);
+
+      /* Typography */
+      --serif:  'Playfair Display', Georgia, 'Times New Roman', serif;
+      --prose:  'Source Serif 4', Georgia, 'Times New Roman', serif;
+
+      /* Radius */
+      --r-sm:  6px;
+      --r-md:  10px;
+      --r-lg:  16px;
+      --r-xl:  22px;
+
+      /* Shadow */
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.05);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,0.1), 0 4px 12px rgba(0,0,0,0.06);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-1);
+      font-family: var(--prose);
+      min-height: 100vh;
+    }
+
+    /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       LAYOUT CHROME
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+    .layout {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(250,250,248,0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 0.5px solid var(--border);
+      padding: 0 2rem;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .topbar-icon {
+      font-size: 22px;
+      line-height: 1;
+    }
+    .topbar-name {
+      font-family: var(--serif);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-1);
+      letter-spacing: -0.3px;
+    }
+    .topbar-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border-md);
+    }
+    .topbar-sub {
+      font-family: var(--prose);
+      font-size: 12px;
+      color: var(--text-3);
+      font-style: italic;
+      display: none;
+    }
+    @media (min-width: 600px) { .topbar-sub { display: block; } }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+
+    .api-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--prose);
+      font-size: 12px;
+      color: var(--text-3);
+      padding: 5px 12px;
+      border-radius: 100px;
+      border: 0.5px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .api-indicator:hover { border-color: var(--border-md); color: var(--text-2); }
+    .api-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .api-dot.connected { background: #16a34a; }
+    .api-dot.disconnected { background: var(--text-3); }
+
+    /* Main 2-col layout */
+    .app-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      max-width: 1280px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 0 1.25rem;
+      gap: 0;
+    }
+    @media (min-width: 960px) {
+      .app-body {
+        grid-template-columns: 420px 1fr;
+        padding: 0 2rem;
+        gap: 2rem;
+      }
+    }
+
+    /* Left Panel */
+    .panel-left {
+      padding: 2.5rem 0 4rem;
+      border-right: none;
+    }
+    @media (min-width: 960px) {
+      .panel-left {
+        padding: 3rem 2rem 4rem 0;
+        border-right: 0.5px solid var(--border);
+      }
+    }
+
+    /* Right Panel */
+    .panel-right {
+      padding: 2rem 0 4rem;
+    }
+    @media (min-width: 960px) {
+      .panel-right { padding: 3rem 0 4rem 2rem; }
+    }
+
+    /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       LEFT PANEL: INPUT
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+      font-family: var(--prose);
+    }
+    .hero-eyebrow-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .hero-title {
+      font-family: var(--serif);
+      font-size: clamp(28px, 4vw, 36px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.8px;
+      color: var(--text-1);
+      margin-bottom: 10px;
+    }
+    .hero-title em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--text-2);
+    }
+    .hero-desc {
+      font-size: 14px;
+      color: var(--text-2);
+      line-height: 1.7;
+      margin-bottom: 2rem;
+      font-style: italic;
+    }
+
+    /* Form */
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .field-label-text {
+      font-family: var(--prose);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      color: var(--text-3);
+    }
+    .char-count {
+      font-family: var(--prose);
+      font-size: 11px;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+    }
+    .char-count.warn { color: var(--accent); }
+
+    .story-textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--r-md);
+      font-family: var(--prose);
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: var(--text-1);
+      padding: 14px 16px;
+      resize: vertical;
+      min-height: 110px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      box-shadow: var(--shadow-sm);
+    }
+    .story-textarea::placeholder {
+      color: var(--text-3);
+      font-style: italic;
+    }
+    .story-textarea:focus {
+      border-color: var(--border-hv);
+      box-shadow: 0 0 0 3px rgba(0,0,0,0.04), var(--shadow-sm);
+    }
+
+    /* Generate button */
+    .generate-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 13px 20px;
+      background: var(--text-1);
+      color: var(--text-inv);
+      border: none;
+      border-radius: var(--r-md);
+      font-family: var(--prose);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.1px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: opacity 0.15s, transform 0.15s;
+      box-shadow: var(--shadow-md);
+    }
+    .generate-btn:hover:not(:disabled) {
+      opacity: 0.88;
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-lg);
+    }
+    .generate-btn:active:not(:disabled) { transform: translateY(0); }
+    .generate-btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .btn-shortcut {
+      font-size: 10.5px;
+      opacity: 0.55;
+      font-family: var(--prose);
+      margin-left: auto;
+      background: rgba(255,255,255,0.12);
+      border-radius: 4px;
+      padding: 2px 6px;
+      letter-spacing: 0.5px;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 15px; height: 15px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Progress steps */
+    .progress-bar {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .progress-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-3);
+      font-family: var(--prose);
+      transition: color 0.3s;
+    }
+    .progress-step.active { color: var(--text-1); }
+    .progress-step.done { color: #16a34a; }
+    .progress-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid currentColor;
+      flex-shrink: 0;
+      transition: all 0.3s;
+    }
+    .progress-step.done .progress-dot { background: currentColor; border-color: currentColor; }
+    .progress-step.active .progress-dot {
+      background: var(--text-1);
+      border-color: var(--text-1);
+      box-shadow: 0 0 0 3px rgba(26,25,22,0.1);
+      animation: dot-pulse 1s ease-in-out infinite;
+    }
+    @keyframes dot-pulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(26,25,22,0.1); }
+      50% { box-shadow: 0 0 0 5px rgba(26,25,22,0.05); }
+    }
+
+    /* Section divider */
+    .divider {
+      border: none;
+      border-top: 0.5px solid var(--border);
+      margin: 1.75rem 0;
+    }
+
+    /* Examples */
+    .section-label {
+      font-family: var(--prose);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 10px;
+      display: block;
+    }
+    .examples-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .example-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--r-sm);
+      border: 0.5px solid transparent;
+      cursor: pointer;
+      background: transparent;
+      text-align: left;
+      transition: all 0.13s;
+      font-family: var(--prose);
+      font-size: 13px;
+      color: var(--text-2);
+      line-height: 1.45;
+      width: 100%;
+    }
+    .example-item:hover {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text-1);
+      box-shadow: var(--shadow-sm);
+    }
+    .example-item.active {
+      background: var(--accent-bg);
+      border-color: var(--accent-bd);
+      color: var(--text-1);
+    }
+    .example-num {
+      font-size: 10px;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+      margin-top: 2px;
+      font-family: var(--prose);
+      font-style: italic;
+    }
+
+    /* History */
+    .history-section { margin-top: 1.5rem; }
+    .history-list { display: flex; flex-direction: column; gap: 4px; }
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      cursor: pointer;
+      transition: background 0.12s;
+      background: transparent;
+      border: none;
+      width: 100%;
+      text-align: left;
+    }
+    .history-item:hover { background: var(--bg-2); }
+    .history-item-text {
+      font-size: 12px;
+      color: var(--text-2);
+      font-family: var(--prose);
+      font-style: italic;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+    .history-time {
+      font-size: 10px;
+      color: var(--text-3);
+      font-family: var(--prose);
+      flex-shrink: 0;
+    }
+    .history-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--border-md);
+      flex-shrink: 0;
+    }
+
+    /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       RIGHT PANEL: OUTPUT
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+    .empty-state {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 4rem 2rem;
+      text-align: center;
+    }
+    .empty-illustration {
+      font-size: 52px;
+      line-height: 1;
+      opacity: 0.35;
+      margin-bottom: 8px;
+    }
+    .empty-title {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    .empty-desc {
+      font-size: 13px;
+      color: var(--text-3);
+      font-style: italic;
+      max-width: 280px;
+      line-height: 1.6;
+    }
+
+    /* Result header */
+    .result-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+    .result-scenario-label {
+      font-size: 10px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--text-3);
+      font-family: var(--prose);
+      margin-bottom: 5px;
+    }
+    .result-scenario-text {
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 400;
+      font-style: italic;
+      color: var(--text-1);
+      line-height: 1.35;
+    }
+    .result-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+      align-items: flex-start;
+      margin-top: 4px;
+    }
+
+    /* Icon btn */
+    .icon-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--r-sm);
+      border: 0.5px solid var(--border-md);
+      background: var(--surface);
+      font-family: var(--prose);
+      font-size: 12px;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: all 0.13s;
+      white-space: nowrap;
+      box-shadow: var(--shadow-sm);
+    }
+    .icon-btn:hover { border-color: var(--border-hv); color: var(--text-1); }
+    .icon-btn.success { color: #16a34a; border-color: rgba(22,163,74,0.3); }
+
+    /* Analysis cards */
+    .analysis-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .analysis-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow 0.2s, border-color 0.2s;
+      animation: slide-in 0.4s ease both;
+    }
+    .analysis-card:hover { box-shadow: var(--shadow-md); border-color: var(--border-md); }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .analysis-card:nth-child(1) { animation-delay: 0.05s; }
+    .analysis-card:nth-child(2) { animation-delay: 0.12s; }
+    .analysis-card:nth-child(3) { animation-delay: 0.19s; }
+    .analysis-card:nth-child(4) { animation-delay: 0.26s; }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px 10px;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .card-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-tag-icon {
+      width: 24px; height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .card-tag-label {
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      font-family: var(--prose);
+    }
+    .card-copy-btn {
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 0.5px solid currentColor;
+      background: transparent;
+      font-size: 10px;
+      font-family: var(--prose);
+      cursor: pointer;
+      opacity: 0.5;
+      transition: opacity 0.12s;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .card-copy-btn:hover { opacity: 0.9; }
+
+    .card-body {
+      padding: 14px 16px;
+      font-family: var(--prose);
+      font-size: 14px;
+      line-height: 1.78;
+      color: var(--text-1);
+    }
+
+    /* Final prompt card */
+    .prompt-card {
+      border-radius: var(--r-xl);
+      padding: 1.5rem 1.75rem;
+      animation: slide-in 0.45s ease 0.32s both;
+    }
+    .prompt-card-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      font-family: var(--prose);
+      margin-bottom: 14px;
+    }
+    .prompt-card-label-icon {
+      width: 22px; height: 22px;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+    .prompt-text {
+      font-family: var(--prose);
+      font-size: 14px;
+      line-height: 1.9;
+      font-style: italic;
+      margin-bottom: 1.25rem;
+    }
+    .prompt-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .prompt-copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 18px;
+      border-radius: var(--r-md);
+      border: 0.5px solid;
+      background: rgba(255,255,255,0.65);
+      font-family: var(--prose);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-weight: 500;
+    }
+    .prompt-copy-btn:hover { background: rgba(255,255,255,0.9); }
+
+    .prompt-word-count {
+      font-size: 11px;
+      font-family: var(--prose);
+      opacity: 0.55;
+      font-style: italic;
+    }
+
+    /* API Key Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(6px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      animation: fade-in 0.2s ease;
+    }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .modal-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--r-xl);
+      padding: 2rem;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: var(--shadow-lg);
+      animation: modal-rise 0.25s ease;
+    }
+    @keyframes modal-rise {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-title {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-1);
+      margin-bottom: 6px;
+    }
+    .modal-desc {
+      font-size: 13px;
+      color: var(--text-2);
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+      font-style: italic;
+    }
+    .modal-label {
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 7px;
+      display: block;
+      font-family: var(--prose);
+    }
+    .modal-input {
+      width: 100%;
+      background: var(--bg);
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--r-md);
+      font-family: var(--prose);
+      font-size: 14px;
+      color: var(--text-1);
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color 0.15s;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+    }
+    .modal-input:focus { border-color: var(--border-hv); }
+    .modal-note {
+      font-size: 11.5px;
+      color: var(--text-3);
+      line-height: 1.55;
+      margin-bottom: 1.5rem;
+      font-style: italic;
+    }
+    .modal-note a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .modal-cancel {
+      padding: 9px 18px;
+      border-radius: var(--r-md);
+      border: 0.5px solid var(--border-md);
+      background: transparent;
+      font-family: var(--prose);
+      font-size: 13px;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+    .modal-cancel:hover { background: var(--bg-2); }
+    .modal-save {
+      padding: 9px 20px;
+      border-radius: var(--r-md);
+      border: none;
+      background: var(--text-1);
+      color: var(--text-inv);
+      font-family: var(--prose);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .modal-save:hover { opacity: 0.85; }
+
+    /* Error */
+    .error-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #FEF2F2;
+      border: 0.5px solid #FECACA;
+      border-radius: var(--r-md);
+      font-family: var(--prose);
+      font-size: 13px;
+      color: #991B1B;
+      line-height: 1.6;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 8px; }
+
+    /* Mobile adjustments */
+    @media (max-width: 600px) {
+      .topbar { padding: 0 1rem; }
+      .result-header { flex-direction: column; }
+      .result-actions { align-self: flex-end; }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef, useEffect, useCallback } = React;
+
+// â”€â”€â”€ EXAMPLES â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+const EXAMPLES = [
+  { emoji: "ðŸ½ï¸", text: "Bella sat quietly under the dinner table during a friend's dinner party without begging once" },
+  { emoji: "ðŸ§º", text: "Max somehow got into the laundry basket and fell asleep in it with socks on his head" },
+  { emoji: "ðŸ’¨", text: "My dog chased a squirrel and ran directly into the glass patio door at full speed" },
+  { emoji: "ðŸ§¦", text: "Luna kept stealing socks one by one and hiding them under the couch all afternoon" },
+  { emoji: "ðŸš—", text: "Charlie refused to get out of the car after the vet visit and just lay there giving me the eyes" },
+  { emoji: "ðŸŒ§ï¸", text: "Bruno discovered puddles after heavy rain and went completely feral splashing in every single one" },
+  { emoji: "ðŸ›‹ï¸", text: "Daisy squeezed herself into my toddler's tiny toy box and just sat there looking guilty" },
+  { emoji: "ðŸ“º", text: "Rocky started barking hysterically at a dog on TV and refused to stop even after it switched channels" },
+];
+
+const SECTION_META = [
+  { key: "scene_analysis",   emoji: "ðŸŽ¬", label: "Scene Analysis",    color: "#185FA5", bg: "#E8F1FB", bd: "rgba(24,95,165,0.2)" },
+  { key: "human_intention",  emoji: "ðŸ’­", label: "Human Intention",   color: "#0F6E56", bg: "#E2F5EE", bd: "rgba(15,110,86,0.2)" },
+  { key: "camera_behavior",  emoji: "ðŸ“±", label: "Camera Behavior",   color: "#854F0B", bg: "#FAF0DD", bd: "rgba(133,79,11,0.2)" },
+  { key: "realism_elements", emoji: "âœ¦",  label: "Realism Elements",  color: "#8B3520", bg: "#FAECE8", bd: "rgba(139,53,32,0.2)" },
+];
+const PROMPT_META = { key: "final_prompt", emoji: "âœ¦", label: "Final Image Prompt", color: "#4A3FB0", bg: "#EDEEFB", bd: "rgba(74,63,176,0.28)" };
+
+const STEPS = [
+  "Decoding scene & environmentâ€¦",
+  "Mapping human intentâ€¦",
+  "Simulating camera angleâ€¦",
+  "Building realism layerâ€¦",
+  "Constructing final promptâ€¦",
+];
+
+// ─── LOCAL ENGINE v4: CASUAL HUMAN RECOLLECTION ARCHITECTURE ───────────────
+//
+// Core doctrine: Generate prompts that feel like casual, slightly unpolished
+// human memories. NO narrator language. NO "emotionally authentic" or "worth remembering."
+// Write like someone explaining why they snapped a weird photo of their dog.
+//
+// NEW ARCHITECTURE:
+//   Scenario
+//   → [1] Human Emotional Trigger     CASUAL RECOLLECTION of why the phone came out
+//   → [2] Dog Behavioral State        WHAT the dog was doing (often imperfect timing)
+//   → [3] Human Body Position         HOW the person was physically positioned
+//   → [4] Environmental Mess          WHAT real life was already in the scene
+//   → [5] Human Presence              WHAT human object/body leaked into frame
+//   → [6] Accidental Framing          HOW the frame is imperfect
+//   → [7] One Phone Note              ONE basic phone limitation, no jargon
+//
+// BANNED WORDS:
+//   realistic, authentic, candid, believable, natural, iphone photo,
+//   snapshot aesthetic, real memory, genuine, raw, documentary,
+//   emotionally authentic, worth keeping, quiet softness, cinematic,
+//   moment, preserved.
+
+const BREEDS = {
+  "golden retriever": "golden retriever", "golden": "golden retriever",
+  "labrador": "labrador retriever", "lab": "labrador retriever",
+  "german shepherd": "german shepherd", "husky": "husky", "poodle": "poodle",
+  "bulldog": "bulldog", "french bulldog": "french bulldog", "beagle": "beagle",
+  "chihuahua": "chihuahua", "corgi": "corgi", "dachshund": "dachshund",
+  "pug": "pug", "shih tzu": "shih tzu", "maltese": "maltese",
+  "yorkshire": "yorkshire terrier", "yorkie": "yorkshire terrier",
+  "border collie": "border collie", "aussie": "australian shepherd",
+  "australian shepherd": "australian shepherd", "doberman": "doberman",
+  "rottweiler": "rottweiler", "boxer": "boxer", "dalmatian": "dalmatian",
+  "pitbull": "pitbull", "pit bull": "pitbull", "great dane": "great dane",
+  "cocker spaniel": "cocker spaniel", "bernese": "bernese mountain dog",
+  "saint bernard": "saint bernard", "samoyed": "samoyed", "chow": "chow chow",
+};
+
+const DOG_NAMES = new Set([
+  "bella","max","luna","rocky","daisy","bruno","charlie","molly","buddy","cooper",
+  "sadie","lola","bear","duke","zoe","bailey","jack","lily","tucker","roxy",
+  "milo","biscuit","pepper","ginger","shadow","rex","coco","oliver","stella",
+  "archie","toby","ruby","finn","maggie","leo","nala","zeus","ellie","jasper",
+]);
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function detectFacts(story) {
+  const s = story.toLowerCase();
+
+  let breed = "dog";
+  for (const [k, v] of Object.entries(BREEDS)) {
+    if (s.includes(k)) { breed = v; break; }
+  }
+
+  const nameMatch = story.match(/\b([A-Z][a-z]{2,10})\b/);
+  let name = null;
+  const skipWords = ["The","This","She","He","It","They","We","My","His","Her","Our","After","When","Then","While","During","But","And","So","At"];
+  if (nameMatch && DOG_NAMES.has(nameMatch[1].toLowerCase())) name = nameMatch[1];
+  else if (nameMatch && !skipWords.includes(nameMatch[1])) name = nameMatch[1];
+
+  const outdoorKw = ["park","yard","backyard","garden","sidewalk","street","beach","trail","rain","grass","outside","puddle","fetch","walk","leash","squirrel","car","block","trotted","overcast"];
+  let env = "indoor";
+  let envDetail = "home interior";
+  if (outdoorKw.some(k => s.includes(k))) {
+    env = "outdoor";
+    if (s.includes("park")) envDetail = "public park";
+    else if (s.includes("beach")) envDetail = "beach";
+    else if (s.includes("yard") || s.includes("backyard") || s.includes("garden")) envDetail = "backyard";
+    else if (s.includes("puddle") || s.includes("rain")) envDetail = "wet sidewalk after rain";
+    else if (s.includes("car")) envDetail = "car interior";
+    else if (s.includes("block") || s.includes("walk") || s.includes("trotted")) envDetail = "residential sidewalk";
+    else envDetail = "outdoors";
+  } else {
+    if (s.includes("kitchen") || s.includes("counter")) envDetail = "kitchen";
+    else if (s.includes("table") || s.includes("dinner") || s.includes("dining")) envDetail = "dining room";
+    else if (s.includes("couch") || s.includes("sofa") || s.includes("living")) envDetail = "living room";
+    else if (s.includes("bedroom") || s.includes("bed")) envDetail = "bedroom";
+    else if (s.includes("tv") || s.includes("television")) envDetail = "living room";
+    else if (s.includes("laundry") || s.includes("basket")) envDetail = "laundry room";
+    else if (s.includes("tent") || s.includes("toy box") || s.includes("box")) envDetail = "living room floor";
+    else if (s.includes("stairs") || s.includes("hallway")) envDetail = "hallway";
+    else if (s.includes("glass door") || s.includes("patio door")) envDetail = "near the patio door";
+    else if (s.includes("bathroom")) envDetail = "bathroom";
+  }
+
+  let timeOfDay = "afternoon";
+  if (s.includes("evening") || s.includes("dinner") || s.includes("night")) timeOfDay = "evening";
+  else if (s.includes("morning") || s.includes("breakfast")) timeOfDay = "morning";
+  else if (s.includes("afternoon") || s.includes("noon")) timeOfDay = "afternoon";
+
+  let tone = "neutral";
+  if (s.match(/steal|caught|crash|ran into|glass door|feral|crazy|chaos|bark|barking|went nuts/)) tone = "chaotic_funny";
+  else if (s.match(/sleep|nap|snore|quiet|calm|still|rest|lay|laid|knocked out|fell asleep/)) tone = "calm_peaceful";
+  else if (s.match(/stare|watch|guard|focus|staring|refused|sat there|wouldn.t|won.t move|standoff/)) tone = "alert_stubborn";
+  else if (s.match(/proud|patient|disciplined|well.behav|politely|without begging|behaved|mature/)) tone = "admirable";
+  else if (s.match(/love|sweet|cuddle|snuggle|affection|lick|kiss|snout|push.*face/)) tone = "affectionate";
+  else if (s.match(/discov|first time|new|surprise|explore|found|realized|for the first|actually|stayed/)) tone = "exploratory";
+  else if (s.match(/stuck|squeez|wedge|crammed|fit.*tiny|tiny.*fit|basket|box|tent|impossible/)) tone = "absurd_funny";
+
+  // Detect imperfect timing mode (randomly — not every photo is late)
+  const timingMode = Math.random() < 0.55 ? "late" : Math.random() < 0.5 ? "transitional" : "early";
+
+  return { breed, name, env, envDetail, timeOfDay, tone, timingMode };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// LAYER 1: HUMAN EMOTIONAL TRIGGER
+// CASUAL EXPLANATION: why the phone came out.
+// Must sound like a human talking to a friend. No narrator talk.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function buildTrigger(story, f) {
+  const { tone, name } = f;
+  const ref = name || "the dog";
+  const s = story.toLowerCase();
+
+  if (s.includes("under the table") && (s.includes("dinner") || s.includes("party") || s.includes("friend")))
+    return pick([
+      `someone at the table finally noticed ${ref} had been sitting under there the entire dinner without making a single sound`,
+      `reached down with the phone under the table because ${ref} had been sitting there for an hour completely quiet`,
+    ]);
+
+  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
+    return pick([
+      `walked in to do laundry and just found ${ref} already asleep in the basket`,
+      `saw ${ref} folded up in the laundry basket and just stared at it for a second before grabbing the phone`,
+    ]);
+
+  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
+    return pick([
+      `heard the crash, turned around, and pulled the phone out while still laughing about it`,
+      `took this basically two seconds after ${ref} ran full speed into the glass door`,
+    ]);
+
+  if (s.includes("sock") || (s.includes("steal") && !s.includes("sneaky")))
+    return pick([
+      `had been watching socks go missing all day and finally caught ${ref} walking away with one`,
+      `followed ${ref} down the hall to see where all the socks were going and caught this`,
+    ]);
+
+  if (s.includes("puddle") || s.includes("splash"))
+    return pick([
+      `literally gave up trying to avoid the puddles and just started taking pictures of it happening`,
+      `stood on the sidewalk taking this because ${ref} had jumped in every single puddle on the block`,
+    ]);
+
+  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
+    return pick([
+      `had been waiting by the open car door for ten minutes so eventually just took a picture`,
+      `${ref} absolutely refused to leave the car after the vet so the phone just came out`,
+    ]);
+
+  if (s.includes("tv") || s.includes("television") || (s.includes("bark") && s.includes("screen")))
+    return pick([
+      `${ref} was standing right in front of the TV barking for five minutes straight so obviously a picture happened`,
+      `grabbed the phone from the couch because ${ref} was just sitting right in front of the TV refusing to move`,
+    ]);
+
+  if (s.includes("squeez") || s.includes("tent") || s.includes("toy box") || s.includes("crammed"))
+    return pick([
+      `walked in and saw ${ref} somehow jammed completely inside the toddler's tent`,
+      `saw ${ref} folded into a box that was way too small and just had to take a picture of it`,
+    ]);
+
+  if (s.includes("vacuum"))
+    return pick([
+      `literally stopped vacuuming just to watch ${ref} stare at the unplugged vacuum for ten minutes`,
+      `${ref} had been standing two feet from the vacuum not moving at all for so long it just got funny`,
+    ]);
+
+  if (s.includes("fell asleep") || (s.includes("sleep") && (s.includes("fetch") || s.includes("ball"))))
+    return `found ${ref} just fully asleep in the grass with the ball still there`;
+
+  if (s.includes("stick") || (s.includes("carry") && s.includes("park")))
+    return `${ref} found the biggest stick in the park and was carrying it around like it was a prize`;
+
+  if (s.includes("cool") || s.includes("cold") || (s.includes("weather") && (s.includes("stayed") || s.includes("actual"))))
+    return pick([
+      `${ref} actually stayed outside without immediately wanting to come back in for once`,
+      `he actually kept walking the whole block without complaining so the phone came out halfway through the walk`,
+    ]);
+
+  if (s.includes("counter") || (s.includes("steal") && s.includes("food")))
+    return `caught ${ref} in the kitchen with both front paws literally on the counter`;
+
+  // Tone-based generic triggers
+  const map = {
+    chaotic_funny:  `it all happened too fast so the phone just came out mid-event without anyone really thinking about it`,
+    calm_peaceful:  `${ref} had been that still for so long that grabbing the phone quietly just felt like the right move`,
+    alert_stubborn: `${ref} was so committed to staring at whatever it was that the whole thing just became funny`,
+    admirable:      `${ref} was actually behaving for once so someone pulled out a phone to prove it happened`,
+    affectionate:   `just one of those small things you take a picture of to show someone later`,
+    exploratory:    `${ref} was seeing this for the first time and the reaction was happening right then`,
+    absurd_funny:   `it literally made no physical sense but it was happening anyway so the phone came out`,
+    neutral:        `saw what ${ref} was doing and just casually pulled out the phone`,
+  };
+  return map[tone] || map.neutral;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// LAYER 2: DOG BEHAVIORAL STATE (with timing imperfection)
+// What the dog was doing — often imperfect: looking away, mid-movement,
+// transitional, not-quite-the-peak-moment.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function buildDogState(story, f) {
+  const { breed, name, timingMode, tone } = f;
+  const ref = name ? name : `the ${breed}`;
+  const s = story.toLowerCase();
+
+  const late  = pick(["already looking away by the time the photo actually took","just finishing the expression right as the picture snapped","turning to look at something else"]);
+  const early = pick(["still trying to settle into position","not quite doing the thing fully yet","caught mid-transition from whatever they were doing a second ago"]);
+  const trans = pick(["caught mid-movement with face turned slightly","in the middle of shifting weight so it's a bit blurry"]);
+
+  const timing = timingMode === "late" ? ` — ${late}` : timingMode === "early" ? ` — ${early}` : ` — ${trans}`;
+
+  if (s.includes("under the table") && (s.includes("dinner") || s.includes("party")))
+    return `${ref} mostly in profile under the table, face turned slightly away, lying between two chair legs${timing}`;
+  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
+    return `${ref} folded entirely into the laundry basket, eyes closed, one ear draped over the rim${timing}`;
+  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
+    return `${ref} sitting on the patio side looking totally confused, fresh nose smear right on the glass${timing}`;
+  if (s.includes("sock") || (s.includes("steal") && !s.includes("sneaky")))
+    return `${ref} mid-stride holding the sock, body half-turned toward the couch${timing}`;
+  if (s.includes("puddle") || s.includes("splash"))
+    return `${ref} standing right in the puddle, water flying everywhere, face looking down${timing}`;
+  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
+    return `${ref} lying completely flat across the back seat, staring right back, totally refusing to move${timing}`;
+  if (s.includes("tv") || s.includes("television") || (s.includes("bark") && s.includes("screen")))
+    return `${ref} standing stiff in front of the TV, head tilted a little${timing}`;
+  if (s.includes("squeez") || s.includes("tent") || s.includes("toy box") || s.includes("crammed"))
+    return `${ref} jammed into the container, all limbs tucked in, looking out like this is normal${timing}`;
+  if (s.includes("vacuum"))
+    return `${ref} standing a couple feet from the vacuum, completely frozen, just staring at it${timing}`;
+  if (s.includes("fell asleep") || (s.includes("sleep") && (s.includes("fetch") || s.includes("ball"))))
+    return `${ref} curled up in the grass with the ball right next to their paws${timing}`;
+  if (s.includes("stick") || (s.includes("carry") && s.includes("park")))
+    return `${ref} walking ahead with the stick held sideways, completely ignoring everything else${timing}`;
+  if (s.includes("cool") || (s.includes("weather") && s.includes("stayed")))
+    return `${ref} walking a few paces ahead on the sidewalk, nose down smelling something${timing}`;
+  if (s.includes("counter") || (s.includes("steal") && s.includes("food")))
+    return `${ref} standing up with both paws on the counter, totally frozen${timing}`;
+
+  const toneState = {
+    chaotic_funny:  `${ref} mid-action, slightly blurred, not even looking at the camera${timing}`,
+    calm_peaceful:  `${ref} totally crashed out, breathing slow, eyes half-closed${timing}`,
+    alert_stubborn: `${ref} locked onto something off-camera, refusing to move${timing}`,
+    admirable:      `${ref} sitting there unusually well-behaved${timing}`,
+    affectionate:   `${ref} leaning against the person, face kind of smooshed, looking relaxed${timing}`,
+    exploratory:    `${ref} frozen in place checking something out${timing}`,
+    absurd_funny:   `${ref} somehow inside something they shouldn't fit in, looking totally unbothered${timing}`,
+    neutral:        `${ref} just hanging out doing regular dog stuff${timing}`,
+  };
+  return toneState[tone] || toneState.neutral;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// LAYER 3: HUMAN BODY POSITION
+// How the person physically took it. Casual wording.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function buildHumanBody(story, f) {
+  const { tone } = f;
+  const s = story.toLowerCase();
+
+  if (s.includes("under the table") && (s.includes("dinner") || s.includes("party")))
+    return `arm reached down and angled under the table from a chair without even standing up`;
+  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
+    return `phone held directly over the basket from above, kinda too close to get the whole thing in`;
+  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
+    return `shot from inside through the glass, holding the phone up with one hand while laughing`;
+  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
+    return `leaning into the open car door from outside, resting a hand on the frame`;
+  if (s.includes("puddle") || s.includes("splash"))
+    return `arm held out pointing the phone while still walking`;
+  if (s.includes("sock") || (s.includes("steal") && !s.includes("sneaky")))
+    return `holding the phone up from down the hallway trying not to make a sound`;
+  if (s.includes("tv") || s.includes("television") || (s.includes("bark") && s.includes("screen")))
+    return `just took it from the couch without getting up, leaning forward a bit`;
+  if (s.includes("squeez") || s.includes("tent") || s.includes("toy box") || s.includes("crammed"))
+    return `crouched down right next to it, aiming the phone down a bit`;
+  if (s.includes("fell asleep") || (s.includes("sleep") && (s.includes("fetch") || s.includes("ball"))))
+    return `sitting in the grass right next to the dog, phone basically resting on the ground`;
+  if (s.includes("stick") || (s.includes("carry") && s.includes("park")))
+    return `took it one-handed while walking, didn't even stop`;
+  if (s.includes("cool") || (s.includes("weather") && s.includes("stayed")))
+    return `took it while still walking, phone just pointed at the dog's back`;
+  if (s.includes("counter") || (s.includes("steal") && s.includes("food")))
+    return `took it from the kitchen doorway without stepping inside`;
+
+  const toneBody = {
+    chaotic_funny:  `grabbed the phone and took it from wherever they were standing, didn't really aim`,
+    calm_peaceful:  `moved super slow and crouched down nearby without making noise`,
+    alert_stubborn: `just stayed there and took it from a few feet away`,
+    admirable:      `standing right there, phone up with one hand casually`,
+    affectionate:   `sitting right beside the dog, leaning over to get the picture`,
+    exploratory:    `crouched down real quick before the dog moved`,
+    absurd_funny:   `just standing right over it looking down`,
+    neutral:        `stood there and pointed the phone`,
+  };
+  return toneBody[tone] || toneBody.neutral;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// LAYER 4: ENVIRONMENTAL MESS
+// What real life was already there. Keep it ordinary.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function buildEnvMess(story, f) {
+  const { env } = f;
+  const s = story.toLowerCase();
+
+  if (s.includes("under the table") && (s.includes("dinner") || s.includes("party")))
+    return pick([
+      `shoes everywhere on the floor, a dropped napkin, bottom of the table taking up the top of the picture`,
+      `chair legs blocking the shot a bit, a crumpled napkin, crumbs on the floor, some shoes visible`,
+    ]);
+  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
+    return pick([
+      `washing machine door open in the background, a random sock on the floor, detergent box on the shelf`,
+      `dryer in the background, some folded towels on top of it, a shirt on the floor next to the basket`,
+    ]);
+  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
+    return `nose print totally visible on the glass, backyard fence out the door, muddy paw print on the sill`;
+  if (s.includes("kitchen") || s.includes("counter"))
+    return pick([
+      `dish towel sitting on the counter, cabinet handles in the back, grocery bags half unpacked`,
+      `kitchen tiles in the background, a mug and a charger cable on the counter, edge of the fridge in frame`,
+    ]);
+  if (s.includes("couch") || s.includes("sofa") || s.includes("tv") || s.includes("television"))
+    return pick([
+      `TV remote sitting on the cushion, a blanket bunched up, half-eaten snack on the coffee table`,
+      `messy throw blanket, TV screen glowing in the back, water bottle and charger on the table`,
+    ]);
+  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
+    return pick([
+      `car seat creased up behind the dog, leash wrapped up on the floor mat, empty coffee cup in the cupholder`,
+      `front headrest in the shot, open bag of dog treats on the seat, window a bit fogged`,
+    ]);
+  if (s.includes("puddle") || s.includes("rain"))
+    return `puddle reflecting the grey sky, muddy paw prints all over the sidewalk, parked car across the street, recycling bin at the curb`;
+  if (s.includes("park") || s.includes("yard") || s.includes("grass"))
+    return pick([
+      `park bench in the corner, a plastic dog waste bag tied to it, someone else's dog blurred way in the back`,
+      `patches of dirt in the grass, keys and a water bottle on the ground, some random litter in the background`,
+    ]);
+  if (s.includes("cool") || (s.includes("block") || s.includes("walk") || s.includes("trotted")))
+    return pick([
+      `sidewalk takes up most of the picture, parked car on the side, house number on a fence`,
+      `leash going diagonally across, recycling bin at the curb, big crack in the sidewalk in the front`,
+    ]);
+  if (s.includes("squeez") || s.includes("tent") || s.includes("box"))
+    return `living room carpet around the base, a kid's shoe and a juice box on the floor, leg of the couch in the corner`;
+  if (s.includes("sock"))
+    return `three other socks just sitting on the floor down the hall, a random shoe by the door, edge of the laundry basket showing`;
+  if (s.includes("vacuum"))
+    return `vacuum cord messed up on the floor, a dustpan leaning on the wall, corner of the rug flipped up`;
+
+  if (env === "indoor") return pick([
+    `phone charger hanging off a table, shoes by the door, someone's coffee mug sitting on the floor`,
+    `blanket halfway off the couch, a book left face-down, a cup on the floor with a bit of water in it`,
+  ]);
+  return pick([
+    `parked cars along the street, a telephone pole in the back, some leaves by the curb`,
+    `crack right through the middle of the sidewalk, parked bike locked to a post, utility box on a wall`,
+  ]);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// LAYER 5: HUMAN PRESENCE IN FRAME
+// Leash, knee, foot, hand.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function buildHumanPresence(story, f) {
+  const { env } = f;
+  const s = story.toLowerCase();
+
+  if (s.includes("under the table") && (s.includes("dinner") || s.includes("party")))
+    return `someone's knee is in the left side of the shot because they didn't realize they were in it`;
+  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
+    return `the person's own arm is at the top of the picture from holding the phone over the basket`;
+  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
+    return `faint reflection of the person taking the picture in the corner of the glass`;
+  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
+    return `person's hand holding the car door frame is right there on the edge of the picture`;
+  if (s.includes("puddle") || s.includes("rain") || s.includes("walk") || s.includes("block") || s.includes("trotted"))
+    return `the leash goes right across the bottom of the picture, totally slack`;
+  if (s.includes("park") || (s.includes("stick") || s.includes("grass") || s.includes("fetch")))
+    return `person's sneaker is right at the bottom edge because they didn't back up enough`;
+  if (s.includes("couch") || s.includes("sofa") || s.includes("tv") || s.includes("television"))
+    return `the person's foot in a sock is just hanging out in the corner of the picture`;
+  if (s.includes("kitchen") || s.includes("counter"))
+    return `the person's elbow is showing by the door frame`;
+  if (s.includes("squeez") || s.includes("tent") || s.includes("box"))
+    return `person's hand is visible on the floor steadying themselves`;
+  if (s.includes("bedroom") || s.includes("bed"))
+    return `the edge of the blanket the person was under is sitting at the bottom of the frame`;
+  if (s.includes("vacuum"))
+    return `person's leg is on the far left edge, standing pretty far back`;
+
+  if (env === "outdoor") return `the leash runs diagonally from the bottom corner of the picture`;
+  return `someone's socked foot is just sitting in the bottom corner of the shot`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// LAYER 6: ACCIDENTAL FRAMING
+// Casual wording for framing issues.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function buildAccidentalFrame(story, f) {
+  const { timingMode } = f;
+  const s = story.toLowerCase();
+
+  if (s.includes("under the table"))
+    return `the chair leg literally cuts the picture in half and blocks the dog's back legs`;
+  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
+    return `the basket rim cuts off the bottom third of the picture`;
+  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
+    return `the door frame is in the way on the left side, the dog is pushed to the right`;
+  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
+    return `the roof of the car takes up the top part of the picture and the door sill is in the bottom`;
+  if (s.includes("puddle") || s.includes("splash"))
+    return `the whole picture is tilted because they were walking when they took it`;
+  if (s.includes("sock") || (s.includes("steal") && !s.includes("sneaky")))
+    return `dog's face is on the right side, the left side is just empty hallway wall`;
+  if (s.includes("tv") || s.includes("television") || (s.includes("bark") && s.includes("screen")))
+    return `the TV takes up the right side of the shot and is just as big as the dog`;
+  if (s.includes("squeez") || s.includes("tent") || s.includes("box"))
+    return `the dog is right in the middle but the sides of the box make the picture feel super narrow`;
+  if (s.includes("stick") || (s.includes("carry") && s.includes("park")))
+    return `the stick literally goes off both edges of the picture because it was so long`;
+  if (s.includes("cool") || (s.includes("walk") || s.includes("block") || s.includes("trotted")))
+    return `the dog is at the bottom, the rest of the picture is just sidewalk and parked cars`;
+  if (s.includes("vacuum"))
+    return `vacuum takes up half the picture, the dog takes up the other half`;
+
+  const late = [
+    `the dog is already turning away, face is sideways, not looking at the camera`,
+    `the dog is jammed into the bottom-left corner, the rest of the picture is just empty room`,
+  ];
+  const early = [
+    `the framing is kinda awkward because they took it before the dog actually got settled`,
+    `there's way too much empty space on the right side, the dog is pushed to the left`,
+  ];
+  const trans = [
+    `the dog was moving so it's a bit blurry compared to the background`,
+    `the dog's head is tilted mid-movement so it looks a bit weird`,
+  ];
+
+  if (timingMode === "late") return pick(late);
+  if (timingMode === "early") return pick(early);
+  return pick(trans);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// LAYER 7: ONE PHONE NOTE
+// Basic, casual phrasing.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function buildPhoneNote(story, f) {
+  const { env, timeOfDay } = f;
+  const s = story.toLowerCase();
+
+  if (s.includes("under the table") || (env === "indoor" && timeOfDay === "evening"))
+    return `the phone did its best with the dim under-table light`;
+  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
+    return `just regular overhead laundry room light`;
+  if (s.includes("glass door") || s.includes("patio door"))
+    return `glare from the glass messing with the picture a bit`;
+  if (s.includes("puddle") || s.includes("rain"))
+    return `the grey sky completely blown out in the background`;
+  if (s.includes("tv") || s.includes("television"))
+    return `the phone made the dog really dark trying to expose for the TV screen`;
+  if (s.includes("car"))
+    return `the background window is super bright so the dog is a bit dark`;
+  if (s.includes("stick") || s.includes("park") || s.includes("grass") || s.includes("outdoor") || env === "outdoor")
+    return `basic outdoor light, nothing special, the phone just captured it`;
+
+  const indoor = {
+    evening:   `lamp light making everything look a little bit yellow`,
+    morning:   `window light on one side, shadows on the other`,
+    afternoon: `standard afternoon light coming through a window`,
+    daytime:   `just regular indoor lighting so the phone didn't do anything weird`,
+  };
+  return (indoor[timeOfDay] || indoor.daytime);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// FINAL PROMPT ASSEMBLER
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function buildFinalPrompt(story, f) {
+  const trigger  = buildTrigger(story, f);
+  const dogState = buildDogState(story, f);
+  const body     = buildHumanBody(story, f);
+  const mess     = buildEnvMess(story, f);
+  const presence = buildHumanPresence(story, f);
+  const frame    = buildAccidentalFrame(story, f);
+  const phone    = buildPhoneNote(story, f);
+
+  return `${trigger} — ${dogState} — ${body} — ${mess} — ${presence} — ${frame} — ${phone} — no cinematic lighting, no staged composition`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// DISPLAY SECTIONS (analysis cards — shown to user, not fed into final prompt)
+// CASUAL RECOLLECTION style.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function buildSceneAnalysis(story, f) {
+  const { breed, name, env, envDetail, timeOfDay, tone, timingMode } = f;
+  const who = name ? `${name} (${breed})` : `a ${breed}`;
+
+  const toneLabel = {
+    chaotic_funny:  "pure chaos — happened in literally two seconds",
+    calm_peaceful:  "super quiet — just laying there completely still",
+    alert_stubborn: "totally stubborn — locked on and refusing to move",
+    admirable:      "actually behaving — doing way better than usual",
+    affectionate:   "just hanging out — a small ordinary moment",
+    exploratory:    "checking something out for the very first time",
+    absurd_funny:   "makes no sense — shoved into something way too small",
+    neutral:        "just an ordinary day",
+  }[tone] || "just a random moment";
+
+  const timingLabel = {
+    late:         "Picture was taken a second too late — dog was already moving away.",
+    early:        "Picture snapped a little early — before the dog actually did the thing.",
+    transitional: "Caught mid-movement, so it looks a little blurry or awkward.",
+  }[timingMode] || "";
+
+  return `${env === "indoor" ? "Inside" : "Outside"} — ${envDetail} — ${timeOfDay}. Subject: ${who}. Vibe: ${toneLabel}. Not staged at all. The picture only exists because whatever the dog was doing made someone grab their phone. ${timingLabel}`;
+}
+
+function buildHumanIntention(story, f) {
+  const { tone, name } = f;
+  const ref = name || "the dog";
+  const s = story.toLowerCase();
+
+  if (s.includes("under the table") && (s.includes("dinner") || s.includes("party")))
+    return `Wasn't even planning to take a picture. Just looked down at some point during dinner and realized ${ref} had been sitting there the whole time totally quiet, not begging at all. Reached the phone down under the table to grab a picture just to prove it happened, didn't even say anything to the table.`;
+
+  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
+    return `Walked into the laundry room to do laundry and just found ${ref} completely crashed out in the basket. Just stood there in the doorway staring for a second before pulling out the phone.`;
+
+  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
+    return `Heard the loud bang, spun around, and saw ${ref} looking super confused. Was already laughing before even checking if ${ref} was okay. Phone came right out.`;
+
+  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
+    return `After the vet, ${ref} just decided the car was home now. Refused to get out. Stood there by the open door for so long trying to coax ${ref} out that pulling out the phone was literally the only thing left to do.`;
+
+  if (s.includes("puddle") || s.includes("splash"))
+    return `There were so many puddles and ${ref} hit literally every single one. Gave up trying to pull the leash away after the third puddle and just accepted it. Started taking pictures instead.`;
+
+  if (s.includes("vacuum"))
+    return `The vacuum wasn't even turned on. ${ref} was just standing there staring at it for like ten straight minutes. Literally stopped vacuuming just to watch this happen. Took a picture because it was getting ridiculous.`;
+
+  if (s.includes("tv") || s.includes("television") || (s.includes("bark") && s.includes("screen")))
+    return `Tried changing the channel, didn't matter. ${ref} was just planted in front of the TV barking at it. Grabbed the phone from the couch because explaining this later wasn't going to work.`;
+
+  const toneMap = {
+    chaotic_funny:  `It all just happened so fast. Pulled out the phone right in the middle of it, didn't really even aim.`,
+    calm_peaceful:  `${ref} was just sitting there so quietly. Grabbed the phone super slow to not ruin it.`,
+    alert_stubborn: `${ref} was just refusing to let it go. Stood there watching for a minute before finally just taking a picture of it.`,
+    admirable:      `Actually behaving for once. Grabbed the phone just to prove it happened. Probably just going to sit in the camera roll.`,
+    affectionate:   `Just one of those random little things you take a picture of to send to someone later.`,
+    exploratory:    `Saw ${ref} reacting to this totally new thing and just whipped the phone out super fast.`,
+    absurd_funny:   `Literally made zero physical sense but it was happening anyway. Just had to take a picture.`,
+    neutral:        `Nothing crazy happened. Just looked over, pulled out the phone, and took a picture.`,
+  };
+  return toneMap[tone] || toneMap.neutral;
+}
+
+function buildCameraBehavior(story, f) {
+  const { timingMode } = f;
+  const body = buildHumanBody(story, f);
+  const frame = buildAccidentalFrame(story, f);
+  const timingNote = timingMode === "late"
+    ? "Hit the button a second too late — dog was already moving on."
+    : timingMode === "early"
+    ? "Took it a bit too early — jumped the gun before the dog actually settled."
+    : "Caught it right as the dog was moving, so it's a little awkward.";
+  return `${body}. ${timingNote} So the picture ended up like: ${frame}.`;
+}
+
+function buildRealismElements(story, f) {
+  const mess     = buildEnvMess(story, f);
+  const presence = buildHumanPresence(story, f);
+  const phone    = buildPhoneNote(story, f);
+  return `Random stuff in the background: ${mess}. Person showing up in the shot: ${presence}. Camera stuff: ${phone}.`;
+}
+
+function runEngine(story) {
+  const facts = detectFacts(story);
+  return {
+    scene_analysis:   buildSceneAnalysis(story, facts),
+    human_intention:  buildHumanIntention(story, facts),
+    camera_behavior:  buildCameraBehavior(story, facts),
+    realism_elements: buildRealismElements(story, facts),
+    final_prompt:     buildFinalPrompt(story, facts),
+  };
+}
+// â”€â”€â”€ COMPONENTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+function AnalysisCard({ meta, text, delay }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <div className="analysis-card" style={{ animationDelay: `${delay}s` }}>
+      <div className="card-head">
+        <div className="card-head-left">
+          <div className="card-tag-icon" style={{ background: meta.bg }}>
+            <span style={{ fontSize: 12 }}>{meta.emoji}</span>
+          </div>
+          <span className="card-tag-label" style={{ color: meta.color }}>{meta.label}</span>
+        </div>
+        <button className="card-copy-btn" style={{ color: meta.color }} onClick={copy}>
+          {copied ? "âœ“ Copied" : "Copy"}
+        </button>
+      </div>
+      <div className="card-body">{text}</div>
+    </div>
+  );
+}
+
+function FinalPromptCard({ text }) {
+  const [copied, setCopied] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
+  const wordCount = text.trim().split(/\s+/).length;
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+  const download = () => {
+    const blob = new Blob([text], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "hmce-prompt.txt"; a.click();
+    URL.revokeObjectURL(url);
+    setDownloaded(true);
+    setTimeout(() => setDownloaded(false), 2000);
+  };
+
+  return (
+    <div className="prompt-card" style={{ background: PROMPT_META.bg, border: `0.5px solid ${PROMPT_META.bd}`, animationDelay: "0.35s" }}>
+      <div className="prompt-card-label" style={{ color: PROMPT_META.color }}>
+        <div className="prompt-card-label-icon">{PROMPT_META.emoji}</div>
+        {PROMPT_META.label}
+      </div>
+      <p className="prompt-text" style={{ color: PROMPT_META.color }}>{text}</p>
+      <div className="prompt-actions">
+        <button className="prompt-copy-btn" style={{ borderColor: `${PROMPT_META.color}50`, color: PROMPT_META.color }} onClick={copy}>
+          {copied ? <>âœ“ Copied to clipboard</> : <>Copy prompt</>}
+        </button>
+        <button className="prompt-copy-btn" style={{ borderColor: `${PROMPT_META.color}30`, color: PROMPT_META.color }} onClick={download}>
+          {downloaded ? <>âœ“ Saved</> : <>â†“ Download .txt</>}
+        </button>
+        <span className="prompt-word-count" style={{ color: PROMPT_META.color }}>{wordCount} words</span>
+      </div>
+    </div>
+  );
+}
+
+function ProgressSteps({ activeStep }) {
+  return (
+    <div className="progress-bar">
+      {STEPS.map((label, i) => (
+        <div key={i} className={`progress-step ${i < activeStep ? "done" : i === activeStep ? "active" : ""}`}>
+          <div className="progress-dot" />
+          <span>{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// â”€â”€â”€ MAIN APP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+function App() {
+  const [scenario, setScenario]     = useState("");
+  const [result, setResult]         = useState(null);
+  const [loading, setLoading]       = useState(false);
+  const [activeStep, setActiveStep] = useState(-1);
+  const [history, setHistory]       = useState([]);
+  const [activeExample, setActiveExample] = useState(null);
+
+  const textareaRef = useRef(null);
+  const stepTimers  = useRef([]);
+  const MAX = 600;
+
+  useEffect(() => {
+    if (loading) {
+      setActiveStep(0);
+      const delays = [0, 520, 1040, 1560, 2060];
+      stepTimers.current = delays.map((d, i) => setTimeout(() => setActiveStep(i), d));
+    } else {
+      stepTimers.current.forEach(clearTimeout);
+      setActiveStep(-1);
+    }
+    return () => stepTimers.current.forEach(clearTimeout);
+  }, [loading]);
+
+  const handleGenerate = () => {
+    if (!scenario.trim() || loading) return;
+    setLoading(true);
+    setResult(null);
+
+    // Simulate async processing with a brief delay so the progress animation plays
+    setTimeout(() => {
+      const out = runEngine(scenario.trim());
+      setResult(out);
+      setHistory(prev => [
+        { scenario: scenario.trim(), result: out, time: new Date() },
+        ...prev.slice(0, 7),
+      ]);
+      setLoading(false);
+    }, 2800);
+  };
+
+  const handleExample = (ex, i) => {
+    setScenario(ex.text);
+    setActiveExample(i);
+    if (textareaRef.current) textareaRef.current.focus();
+  };
+
+  const handleHistory = (h) => {
+    setScenario(h.scenario);
+    setResult(h.result);
+  };
+
+  const formatTime = (d) => {
+    const h = d.getHours(), m = d.getMinutes();
+    return `${h}:${m.toString().padStart(2, "0")}`;
+  };
+
+  const buildFullText = () => result ? [
+    `SCENE ANALYSIS:\n${result.scene_analysis}`,
+    `\nHUMAN INTENTION:\n${result.human_intention}`,
+    `\nCAMERA BEHAVIOR:\n${result.camera_behavior}`,
+    `\nREALISM ELEMENTS:\n${result.realism_elements}`,
+    `\nFINAL IMAGE PROMPT:\n${result.final_prompt}`,
+  ].join("\n") : "";
+
+  const [copyAllDone, setCopyAllDone] = useState(false);
+  const copyAll = async () => {
+    await navigator.clipboard.writeText(buildFullText());
+    setCopyAllDone(true);
+    setTimeout(() => setCopyAllDone(false), 2000);
+  };
+
+  return (
+    <div className="layout">
+      {/* â”€â”€ Top Bar â”€â”€ */}
+      <header className="topbar">
+        <div className="topbar-brand">
+          <span className="topbar-icon" role="img" aria-label="paw">ðŸ¾</span>
+          <span className="topbar-name">Human Memory Camera Engine</span>
+          <div className="topbar-sep" />
+          <span className="topbar-sub">Dog story â†’ authentic phone snapshot prompt</span>
+        </div>
+        <div className="topbar-right">
+          <div className="api-indicator" style={{ cursor: "default" }}>
+            <span className="api-dot connected" />
+            No API Â· Works offline
+          </div>
+        </div>
+      </header>
+
+      {/* â”€â”€ Body â”€â”€ */}
+      <div className="app-body">
+
+        {/* â”€â”€ LEFT PANEL â”€â”€ */}
+        <aside className="panel-left">
+          <div className="hero-eyebrow">
+            <span className="hero-eyebrow-dot" />
+            Snapshot Prompt Generator
+          </div>
+          <h1 className="hero-title">
+            Turn a dog story<br/>
+            into a <em>believable memory</em>
+          </h1>
+          <p className="hero-desc">
+            Describe what your dog did. The engine analyses scene, intent, camera angle, and realism â€” then writes a prompt that generates images indistinguishable from a real phone snapshot. No API key. No internet. Instant.
+          </p>
+
+          {/* Textarea */}
+          <div>
+            <div className="field-label">
+              <span className="field-label-text">Your dog scenario</span>
+              <span className={`char-count ${scenario.length > MAX * 0.85 ? "warn" : ""}`}>
+                {scenario.length}/{MAX}
+              </span>
+            </div>
+            <textarea
+              ref={textareaRef}
+              className="story-textarea"
+              placeholder="Describe the momentâ€¦ e.g. Bella sat quietly under the dinner table the whole evening without begging once."
+              value={scenario}
+              maxLength={MAX}
+              onChange={e => { setScenario(e.target.value); setActiveExample(null); }}
+              onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") handleGenerate(); }}
+              rows={4}
+            />
+            <button
+              className="generate-btn"
+              onClick={handleGenerate}
+              disabled={loading || !scenario.trim()}
+            >
+              {loading
+                ? <><div className="spinner" />Analysing momentâ€¦</>
+                : <>Generate Prompt <span className="btn-shortcut">âŒ˜â†µ</span></>
+              }
+            </button>
+            {loading && <ProgressSteps activeStep={activeStep} />}
+          </div>
+
+          <hr className="divider" />
+
+          {/* Examples */}
+          <div>
+            <span className="section-label">Try an example</span>
+            <div className="examples-list">
+              {EXAMPLES.map((ex, i) => (
+                <button
+                  key={i}
+                  className={`example-item ${activeExample === i ? "active" : ""}`}
+                  onClick={() => handleExample(ex, i)}
+                >
+                  <span style={{ fontSize: 15, flexShrink: 0 }}>{ex.emoji}</span>
+                  <span>{ex.text}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* History */}
+          {history.length > 0 && (
+            <div className="history-section">
+              <hr className="divider" style={{ marginBottom: "1rem" }} />
+              <span className="section-label">Recent generations</span>
+              <div className="history-list">
+                {history.map((h, i) => (
+                  <button key={i} className="history-item" onClick={() => handleHistory(h)}>
+                    <div className="history-dot" />
+                    <span className="history-item-text">{h.scenario}</span>
+                    <span className="history-time">{formatTime(h.time)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
+
+        {/* â”€â”€ RIGHT PANEL â”€â”€ */}
+        <main className="panel-right">
+          {!result && !loading && (
+            <div className="empty-state">
+              <div className="empty-illustration">ðŸ“¸</div>
+              <h2 className="empty-title">Your prompt will appear here</h2>
+              <p className="empty-desc">Write or choose a scenario on the left, then hit Generate â€” no internet or account needed.</p>
+            </div>
+          )}
+
+          {result && (
+            <div key={result.final_prompt.slice(0, 20)}>
+              <div className="result-header">
+                <div>
+                  <div className="result-scenario-label">Scenario</div>
+                  <div className="result-scenario-text">"{scenario}"</div>
+                </div>
+                <div className="result-actions">
+                  <button className="icon-btn" onClick={copyAll}>
+                    {copyAllDone ? "âœ“ Copied!" : "Copy all"}
+                  </button>
+                  <button
+                    className="icon-btn"
+                    onClick={() => { setResult(null); setScenario(""); setActiveExample(null); }}
+                  >
+                    â†º Reset
+                  </button>
+                </div>
+              </div>
+
+              <div className="analysis-grid">
+                {SECTION_META.map((meta, i) => (
+                  result[meta.key] && (
+                    <AnalysisCard key={meta.key} meta={meta} text={result[meta.key]} delay={0.05 + i * 0.08} />
+                  )
+                ))}
+              </div>
+
+              {result.final_prompt && <FinalPromptCard text={result.final_prompt} />}
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
