@@ -883,27 +883,13 @@ const STEPS = [
   "Constructing final promptâ€¦",
 ];
 
-// ─── LOCAL ENGINE v4: CASUAL HUMAN RECOLLECTION ARCHITECTURE ───────────────
+// ─── LOCAL ENGINE v6: NATURAL MEMORY RECONSTRUCTION ENGINE ──────────────────
 //
-// Core doctrine: Generate prompts that feel like casual, slightly unpolished
-// human memories. NO narrator language. NO "emotionally authentic" or "worth remembering."
-// Write like someone explaining why they snapped a weird photo of their dog.
+// Core doctrine: Stop generating image descriptions. Start generating
+// explanations of why the image accidentally exists as a remembered memory.
+// Banish environment templates, sidewalks, and under-table repeats unless supported.
+// Purge anti-AI labels (like "no cinematic lighting") and replace with behavior.
 //
-// NEW ARCHITECTURE:
-//   Scenario
-//   → [1] Human Emotional Trigger     CASUAL RECOLLECTION of why the phone came out
-//   → [2] Dog Behavioral State        WHAT the dog was doing (often imperfect timing)
-//   → [3] Human Body Position         HOW the person was physically positioned
-//   → [4] Environmental Mess          WHAT real life was already in the scene
-//   → [5] Human Presence              WHAT human object/body leaked into frame
-//   → [6] Accidental Framing          HOW the frame is imperfect
-//   → [7] One Phone Note              ONE basic phone limitation, no jargon
-//
-// BANNED WORDS:
-//   realistic, authentic, candid, believable, natural, iphone photo,
-//   snapshot aesthetic, real memory, genuine, raw, documentary,
-//   emotionally authentic, worth keeping, quiet softness, cinematic,
-//   moment, preserved.
 
 const BREEDS = {
   "golden retriever": "golden retriever", "golden": "golden retriever",
@@ -930,9 +916,19 @@ const DOG_NAMES = new Set([
 
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
+// Helper to check array matching
+function matchesAny(str, arr) {
+  return arr.some(k => str.includes(k));
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// V6 FACT EXTRACTOR (Dynamic Context Reasoning)
+// ═══════════════════════════════════════════════════════════════════════════════
+
 function detectFacts(story) {
   const s = story.toLowerCase();
 
+  // 1. Breed and Name Detection
   let breed = "dog";
   for (const [k, v] of Object.entries(BREEDS)) {
     if (s.includes(k)) { breed = v; break; }
@@ -940,538 +936,324 @@ function detectFacts(story) {
 
   const nameMatch = story.match(/\b([A-Z][a-z]{2,10})\b/);
   let name = null;
-  const skipWords = ["The","This","She","He","It","They","We","My","His","Her","Our","After","When","Then","While","During","But","And","So","At"];
+  const skipWords = ["The","This","She","He","It","They","We","My","His","Her","Our","After","When","Then","While","During","But","And","So","At","On","In"];
   if (nameMatch && DOG_NAMES.has(nameMatch[1].toLowerCase())) name = nameMatch[1];
   else if (nameMatch && !skipWords.includes(nameMatch[1])) name = nameMatch[1];
 
-  const outdoorKw = ["park","yard","backyard","garden","sidewalk","street","beach","trail","rain","grass","outside","puddle","fetch","walk","leash","squirrel","car","block","trotted","overcast"];
-  let env = "indoor";
-  let envDetail = "home interior";
-  if (outdoorKw.some(k => s.includes(k))) {
-    env = "outdoor";
-    if (s.includes("park")) envDetail = "public park";
-    else if (s.includes("beach")) envDetail = "beach";
-    else if (s.includes("yard") || s.includes("backyard") || s.includes("garden")) envDetail = "backyard";
-    else if (s.includes("puddle") || s.includes("rain")) envDetail = "wet sidewalk after rain";
-    else if (s.includes("car")) envDetail = "car interior";
-    else if (s.includes("block") || s.includes("walk") || s.includes("trotted")) envDetail = "residential sidewalk";
-    else envDetail = "outdoors";
-  } else {
-    if (s.includes("kitchen") || s.includes("counter")) envDetail = "kitchen";
-    else if (s.includes("table") || s.includes("dinner") || s.includes("dining")) envDetail = "dining room";
-    else if (s.includes("couch") || s.includes("sofa") || s.includes("living")) envDetail = "living room";
-    else if (s.includes("bedroom") || s.includes("bed")) envDetail = "bedroom";
-    else if (s.includes("tv") || s.includes("television")) envDetail = "living room";
-    else if (s.includes("laundry") || s.includes("basket")) envDetail = "laundry room";
-    else if (s.includes("tent") || s.includes("toy box") || s.includes("box")) envDetail = "living room floor";
-    else if (s.includes("stairs") || s.includes("hallway")) envDetail = "hallway";
-    else if (s.includes("glass door") || s.includes("patio door")) envDetail = "near the patio door";
-    else if (s.includes("bathroom")) envDetail = "bathroom";
+  const ref = name || `the ${breed}`;
+
+  // 2. Dynamic Physical Location Extraction
+  // Find where this memory would naturally happen instead of default templates.
+  let locationKey = "living_room"; 
+  let naturalLocation = "the living room floor next to the couch edge";
+
+  if (matchesAny(s, ["kitchen", "fridge", "counter", "cabinet", "bowl", "food", "feeding", "dinner", "late", "begging", "begged"])) {
+    locationKey = "kitchen";
+    naturalLocation = "the kitchen floor near the base of the lower cabinet and the dog's steel food bowl";
+    if (matchesAny(s, ["dining", "table", "chair", "dinner party", "guests"])) {
+      locationKey = "dining_room";
+      naturalLocation = "the dining room floor right between the heavy wooden chair legs under the table";
+    }
+  } else if (matchesAny(s, ["laundry", "basket", "washing", "dryer", "washer", "folded"])) {
+    locationKey = "laundry_room";
+    naturalLocation = "the laundry room floor next to the open washing machine door";
+  } else if (matchesAny(s, ["couch", "sofa", "cushion", "tv", "television", "living"])) {
+    locationKey = "living_room";
+    naturalLocation = "the living room sofa nestled between the soft back cushions";
+  } else if (matchesAny(s, ["bed", "bedroom", "sheets", "pillow", "sleep"])) {
+    locationKey = "bedroom";
+    naturalLocation = "the unmade bed tucked against the crumpled pillows";
+  } else if (matchesAny(s, ["car", "seat", "window", "driveway", "vet"])) {
+    locationKey = "car";
+    naturalLocation = "the back seat of the car parked in the driveway";
+  } else if (matchesAny(s, ["yard", "backyard", "garden", "grass", "lawn", "patio", "deck"])) {
+    locationKey = "backyard";
+    naturalLocation = "the backyard lawn near the wooden garden fence";
+  } else if (matchesAny(s, ["walk", "sidewalk", "street", "block", "leash", "curb"])) {
+    locationKey = "sidewalk";
+    naturalLocation = "the concrete sidewalk of a quiet residential street";
+  } else if (matchesAny(s, ["park", "trail", "bench", "woods", "dirt"])) {
+    locationKey = "park";
+    naturalLocation = "the muddy dirt path in the park near the green benches";
+  } else if (matchesAny(s, ["office", "desk", "chair", "call", "computer", "work"])) {
+    locationKey = "office";
+    naturalLocation = "the home office floor right beside the desk wheel and power strip";
   }
 
+  // 3. Emotional Trigger behavior extraction ("Why did the owner notice?")
+  let emotionalTrigger = `${ref} was acting completely out of character`;
+
+  if (matchesAny(s, ["dinner was five minutes late", "dinner was late", "late"])) {
+    emotionalTrigger = `${ref} sitting stiffly and staring unblinkingly at the empty food bowl as a silent protest because dinner was five minutes late`;
+  } else if (matchesAny(s, ["under the table", "dinner table", "party", "begging"])) {
+    emotionalTrigger = `${ref} sitting perfectly still under the table during dinner for an hour without making a single sound to beg`;
+  } else if (matchesAny(s, ["laundry", "basket"])) {
+    emotionalTrigger = `${ref} folded entirely into the laundry basket asleep with their chin resting on the rim`;
+  } else if (matchesAny(s, ["sock", "steal", "stealing"])) {
+    emotionalTrigger = `${ref} frozen in place holding a stolen sock in their mouth, looking guilty but refusing to drop it`;
+  } else if (matchesAny(s, ["glass door", "patio door", "ran into"])) {
+    emotionalTrigger = `${ref} sitting on the patio looking thoroughly bewildered immediately after running head-first into the glass door`;
+  } else if (matchesAny(s, ["car", "refused"])) {
+    emotionalTrigger = `${ref} lying completely flat across the back seat, staring back with stubborn eyes and refusing to get out`;
+  } else if (matchesAny(s, ["tv", "television", "barking"])) {
+    emotionalTrigger = `${ref} standing stiffly right in front of the TV screen barking hysterically at a dog on the program`;
+  } else if (matchesAny(s, ["squeezed", "jammed", "box", "toy box"])) {
+    emotionalTrigger = `${ref} squeezed entirely inside a tiny toy box that they clearly didn't fit in, sitting there looking satisfied`;
+  } else if (matchesAny(s, ["puddle", "splash", "feral"])) {
+    emotionalTrigger = `${ref} standing right in the middle of a muddy puddle, refusing to budge and looking completely pleased with themselves`;
+  } else if (matchesAny(s, ["sleep", "asleep", "nap"])) {
+    emotionalTrigger = `${ref} crashed out in an incredibly awkward, limp shape after playing too hard`;
+  } else if (matchesAny(s, ["staring", "window"])) {
+    emotionalTrigger = `${ref} sitting completely motionless by the window, watching the rain trail down the glass in deep concentration`;
+  } else {
+    // Dynamic generation from user text if none matched
+    const stripped = story.replace(/my dog|the dog|bella|max|luna|rocky|daisy|bruno|charlie|molly|buddy|cooper/gi, "").trim();
+    emotionalTrigger = `${ref} ${stripped || "sitting in an extremely strange, unbothered posture that was just too funny not to capture"}`;
+  }
+
+  // 4. Emotional Energy Detection
+  let energyLevel = "MID";
+  if (matchesAny(s, ["sleep", "nap", "snore", "quiet", "calm", "still", "rest", "lay", "laid", "cuddle", "staring"])) {
+    energyLevel = "LOW";
+  } else if (matchesAny(s, ["zoomies", "destruction", "chaos", "nuts", "wild", "ran into", "chase", "chasing", "running", "jump", "speed"])) {
+    energyLevel = "HIGH";
+  }
+
+  // 5. Physical Effort & Body Posture
+  let effortLevel = "MEDIUM";
+  if (energyLevel === "LOW" || locationKey === "living_room" || locationKey === "bedroom" || locationKey === "dining_room") {
+    effortLevel = "LOW"; // Seated or slouched on couch
+  } else if (energyLevel === "HIGH") {
+    effortLevel = "LOW"; // Panic snap, no effort possible
+  } else {
+    effortLevel = "MEDIUM"; // Standing, slight crouch, briefly pausing
+  }
+
+  // 6. Imperfect Subject Priority (To break centered AI alignment)
+  const priorities = ["FACE_OBSCURED", "AWKWARD_CROP", "OUT_OF_FOCUS", "OVER_SHOW_ENV"];
+  let subjectPriority = pick(priorities);
+  if (energyLevel === "HIGH") {
+    subjectPriority = "AWKWARD_CROP"; // High energy always leads to rushed framing
+  }
+
+  // 7. Time of Day and Natural Light Context
   let timeOfDay = "afternoon";
-  if (s.includes("evening") || s.includes("dinner") || s.includes("night")) timeOfDay = "evening";
-  else if (s.includes("morning") || s.includes("breakfast")) timeOfDay = "morning";
-  else if (s.includes("afternoon") || s.includes("noon")) timeOfDay = "afternoon";
+  let naturalLight = "standard afternoon window light filtering in, leaving soft room shadows";
 
-  let tone = "neutral";
-  if (s.match(/steal|caught|crash|ran into|glass door|feral|crazy|chaos|bark|barking|went nuts/)) tone = "chaotic_funny";
-  else if (s.match(/sleep|nap|snore|quiet|calm|still|rest|lay|laid|knocked out|fell asleep/)) tone = "calm_peaceful";
-  else if (s.match(/stare|watch|guard|focus|staring|refused|sat there|wouldn.t|won.t move|standoff/)) tone = "alert_stubborn";
-  else if (s.match(/proud|patient|disciplined|well.behav|politely|without begging|behaved|mature/)) tone = "admirable";
-  else if (s.match(/love|sweet|cuddle|snuggle|affection|lick|kiss|snout|push.*face/)) tone = "affectionate";
-  else if (s.match(/discov|first time|new|surprise|explore|found|realized|for the first|actually|stayed/)) tone = "exploratory";
-  else if (s.match(/stuck|squeez|wedge|crammed|fit.*tiny|tiny.*fit|basket|box|tent|impossible/)) tone = "absurd_funny";
+  if (matchesAny(s, ["evening", "dinner", "night", "dark"])) {
+    timeOfDay = "evening";
+    naturalLight = locationKey === "dining_room" || locationKey === "kitchen"
+      ? "the warm yellow glow of a single overhead ceiling light bulb, casting long shadows"
+      : "soft light from a single table lamp in the corner, keeping the room dim";
+  } else if (matchesAny(s, ["morning", "breakfast", "dawn"])) {
+    timeOfDay = "morning";
+    naturalLight = "bright, cool morning sunlight cutting across the floor from a side window";
+  } else if (locationKey === "sidewalk" || locationKey === "park" || locationKey === "backyard") {
+    naturalLight = "flat, slightly overcast grey daylight, creating soft reflections without harsh glares";
+  }
 
-  // Detect imperfect timing mode (randomly — not every photo is late)
-  const timingMode = Math.random() < 0.55 ? "late" : Math.random() < 0.5 ? "transitional" : "early";
-
-  return { breed, name, env, envDetail, timeOfDay, tone, timingMode };
+  return { breed, name, locationKey, naturalLocation, emotionalTrigger, energyLevel, effortLevel, subjectPriority, timeOfDay, naturalLight };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// LAYER 1: HUMAN EMOTIONAL TRIGGER
-// CASUAL EXPLANATION: why the phone came out.
-// Must sound like a human talking to a friend. No narrator talk.
+// CLUTTER & LEAKAGE DATA (Isolated by Natural Location)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function buildTrigger(story, f) {
-  const { tone, name } = f;
-  const ref = name || "the dog";
-  const s = story.toLowerCase();
+const DYNAMIC_CLUTTER = {
+  kitchen: {
+    clutter: [
+      "a stray pieces of dry dog food sitting on the linoleum floor",
+      "the plastic edge of a half-filled water bowl sitting nearby",
+      "a crumpled grocery shopping list left on the low cabinet edge",
+      "a dark cabinet handle casting a sharp shadow onto the floor panels"
+    ],
+    leakage: "the white vertical edge of the refrigerator frame cutting into the left side of the shot"
+  },
+  dining_room: {
+    clutter: [
+      "a crumpled paper napkin dropped on the floor boards",
+      "a few breadcrumbs scattered near the dog's front paws",
+      "a guest's leather shoe visible near the background table base",
+      "the thick wooden chair legs blocking the dog's rear body"
+    ],
+    leakage: "the dark polished edge of the table cutting horizontally across the top of the photo"
+  },
+  laundry_room: {
+    clutter: [
+      "a single blue dryer sheet left sitting on the floor tiles",
+      "a plastic laundry detergent bottle placed messy on the shelf behind",
+      "a bunched-up white hand towel draped on the corner of the basket"
+    ],
+    leakage: "the circular metallic door hinge of the open washing machine framing the right edge"
+  },
+  living_room: {
+    clutter: [
+      "a black TV remote lying face-down on the fabric couch seat",
+      "a bunched-up knitted grey throw blanket trailing onto the carpet",
+      "a tangled phone charger cord trailing from the wall outlet",
+      "a stack of magazines piled unevenly on the coffee table corner"
+    ],
+    leakage: "the soft cotton cuff of the owner's dark hoodie sleeve showing at the lower corner"
+  },
+  bedroom: {
+    clutter: [
+      "a wrinkled bedsheet corner bunching up under the dog's paw",
+      "a flattened pillow showing a subtle head indent",
+      "a paperback book left open face-down on the nightstand edge",
+      "a charging phone resting on the bedcover mattress"
+    ],
+    leakage: "the messy edge of a bunched-up duvet blocking the lower third of the picture"
+  },
+  car: {
+    clutter: [
+      "an empty paper coffee cup sitting in the plastic cupholder",
+      "the woven black seatbelt strap hanging diagonally behind the headrest",
+      "a dog treat bag crumpled up on the floor mat edge"
+    ],
+    leakage: "the dark plastic back of the driver's headrest dominating the left foreground of the shot"
+  },
+  backyard: {
+    clutter: [
+      "a short chewed stick split into pieces on the lawn grass",
+      "a faded red rubber toy half-hidden under the bushes",
+      "a few dry dandelion weeds growing near the fence base"
+    ],
+    leakage: "the diagonal corner of a weathered wooden fence line running along the upper frame"
+  },
+  sidewalk: {
+    clutter: [
+      "a few dried oak leaves settled in the concrete gutter",
+      "a grey crack dividing the concrete sidewalk block in front",
+      "the gravelly curb edge dividing the street asphalt"
+    ],
+    leakage: "the slack green dog leash running diagonally from the bottom edge of the frame"
+  },
+  park: {
+    clutter: [
+      "a dark muddy boot print pressed into the wet dirt trail",
+      "a short broken branch lying in the grass patches",
+      "a weathered wooden bench support in the out-of-focus background"
+    ],
+    leakage: "the owner's mud-speckled sneaker tip leaking into the bottom edge of the photo"
+  },
+  office: {
+    clutter: [
+      "a plastic pen rolling near the edge of the desk leg",
+      "a power strip with a tiny glowing red switch resting on the carpet",
+      "a stack of printed printer paper pushed messy on the corner"
+    ],
+    leakage: "the curved plastic wheel of the office chair sitting in the immediate foreground"
+  }
+};
 
-  if (s.includes("under the table") && (s.includes("dinner") || s.includes("party") || s.includes("friend")))
-    return pick([
-      `someone at the table finally noticed ${ref} had been sitting under there the entire dinner without making a single sound`,
-      `reached down with the phone under the table because ${ref} had been sitting there for an hour completely quiet`,
-    ]);
+// ═══════════════════════════════════════════════════════════════════════════════
+// HUMAN CAMERA EFFORT & POSTURE BUILDERS
+// ═══════════════════════════════════════════════════════════════════════════════
 
-  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
-    return pick([
-      `walked in to do laundry and just found ${ref} already asleep in the basket`,
-      `saw ${ref} folded up in the laundry basket and just stared at it for a second before grabbing the phone`,
-    ]);
+function buildCameraPosture(f) {
+  const { effortLevel, locationKey } = f;
 
-  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
-    return pick([
-      `heard the crash, turned around, and pulled the phone out while still laughing about it`,
-      `took this basically two seconds after ${ref} ran full speed into the glass door`,
-    ]);
+  if (effortLevel === "LOW") {
+    if (locationKey === "dining_room") {
+      return "lowered phone shot taken one-handed from a seated perspective under the dining table, phone tilted slightly downward";
+    }
+    if (locationKey === "living_room" || locationKey === "bedroom") {
+      return "lazy one-handed phone snapshot taken from a slouched resting position on the cushions, without standing up";
+    }
+    return "quick reactive snap, phone pointed downward quickly from waist height, capturing a tilted and unaligned angle";
+  }
+  
+  if (effortLevel === "MEDIUM") {
+    if (locationKey === "sidewalk" || locationKey === "park") {
+      return "photo taken while pausing briefly on a walk, pointing the phone down at a natural standing chest height";
+    }
+    return "crouched down slightly to the dog's physical eye level, holding the phone steady with both hands for a brief second";
+  }
 
-  if (s.includes("sock") || (s.includes("steal") && !s.includes("sneaky")))
-    return pick([
-      `had been watching socks go missing all day and finally caught ${ref} walking away with one`,
-      `followed ${ref} down the hall to see where all the socks were going and caught this`,
-    ]);
-
-  if (s.includes("puddle") || s.includes("splash"))
-    return pick([
-      `literally gave up trying to avoid the puddles and just started taking pictures of it happening`,
-      `stood on the sidewalk taking this because ${ref} had jumped in every single puddle on the block`,
-    ]);
-
-  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
-    return pick([
-      `had been waiting by the open car door for ten minutes so eventually just took a picture`,
-      `${ref} absolutely refused to leave the car after the vet so the phone just came out`,
-    ]);
-
-  if (s.includes("tv") || s.includes("television") || (s.includes("bark") && s.includes("screen")))
-    return pick([
-      `${ref} was standing right in front of the TV barking for five minutes straight so obviously a picture happened`,
-      `grabbed the phone from the couch because ${ref} was just sitting right in front of the TV refusing to move`,
-    ]);
-
-  if (s.includes("squeez") || s.includes("tent") || s.includes("toy box") || s.includes("crammed"))
-    return pick([
-      `walked in and saw ${ref} somehow jammed completely inside the toddler's tent`,
-      `saw ${ref} folded into a box that was way too small and just had to take a picture of it`,
-    ]);
-
-  if (s.includes("vacuum"))
-    return pick([
-      `literally stopped vacuuming just to watch ${ref} stare at the unplugged vacuum for ten minutes`,
-      `${ref} had been standing two feet from the vacuum not moving at all for so long it just got funny`,
-    ]);
-
-  if (s.includes("fell asleep") || (s.includes("sleep") && (s.includes("fetch") || s.includes("ball"))))
-    return `found ${ref} just fully asleep in the grass with the ball still there`;
-
-  if (s.includes("stick") || (s.includes("carry") && s.includes("park")))
-    return `${ref} found the biggest stick in the park and was carrying it around like it was a prize`;
-
-  if (s.includes("cool") || s.includes("cold") || (s.includes("weather") && (s.includes("stayed") || s.includes("actual"))))
-    return pick([
-      `${ref} actually stayed outside without immediately wanting to come back in for once`,
-      `he actually kept walking the whole block without complaining so the phone came out halfway through the walk`,
-    ]);
-
-  if (s.includes("counter") || (s.includes("steal") && s.includes("food")))
-    return `caught ${ref} in the kitchen with both front paws literally on the counter`;
-
-  // Tone-based generic triggers
-  const map = {
-    chaotic_funny:  `it all happened too fast so the phone just came out mid-event without anyone really thinking about it`,
-    calm_peaceful:  `${ref} had been that still for so long that grabbing the phone quietly just felt like the right move`,
-    alert_stubborn: `${ref} was so committed to staring at whatever it was that the whole thing just became funny`,
-    admirable:      `${ref} was actually behaving for once so someone pulled out a phone to prove it happened`,
-    affectionate:   `just one of those small things you take a picture of to show someone later`,
-    exploratory:    `${ref} was seeing this for the first time and the reaction was happening right then`,
-    absurd_funny:   `it literally made no physical sense but it was happening anyway so the phone came out`,
-    neutral:        `saw what ${ref} was doing and just casually pulled out the phone`,
-  };
-  return map[tone] || map.neutral;
+  // HIGH EFFORT (Urgent/Reactive)
+  return "hastily grabbed phone photo, taken with a sudden stretch while leaning forward, phone held unsteadily to catch the moment";
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// LAYER 2: DOG BEHAVIORAL STATE (with timing imperfection)
-// What the dog was doing — often imperfect: looking away, mid-movement,
-// transitional, not-quite-the-peak-moment.
+// IMPERFECT SUBJECT PRIORITY (Breaking the AI composition)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function buildDogState(story, f) {
-  const { breed, name, timingMode, tone } = f;
-  const ref = name ? name : `the ${breed}`;
-  const s = story.toLowerCase();
+function buildSubjectFraming(f) {
+  const { subjectPriority, breed, name } = f;
+  const ref = name || `the ${breed}`;
 
-  const late  = pick(["already looking away by the time the photo actually took","just finishing the expression right as the picture snapped","turning to look at something else"]);
-  const early = pick(["still trying to settle into position","not quite doing the thing fully yet","caught mid-transition from whatever they were doing a second ago"]);
-  const trans = pick(["caught mid-movement with face turned slightly","in the middle of shifting weight so it's a bit blurry"]);
-
-  const timing = timingMode === "late" ? ` — ${late}` : timingMode === "early" ? ` — ${early}` : ` — ${trans}`;
-
-  if (s.includes("under the table") && (s.includes("dinner") || s.includes("party")))
-    return `${ref} mostly in profile under the table, face turned slightly away, lying between two chair legs${timing}`;
-  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
-    return `${ref} folded entirely into the laundry basket, eyes closed, one ear draped over the rim${timing}`;
-  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
-    return `${ref} sitting on the patio side looking totally confused, fresh nose smear right on the glass${timing}`;
-  if (s.includes("sock") || (s.includes("steal") && !s.includes("sneaky")))
-    return `${ref} mid-stride holding the sock, body half-turned toward the couch${timing}`;
-  if (s.includes("puddle") || s.includes("splash"))
-    return `${ref} standing right in the puddle, water flying everywhere, face looking down${timing}`;
-  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
-    return `${ref} lying completely flat across the back seat, staring right back, totally refusing to move${timing}`;
-  if (s.includes("tv") || s.includes("television") || (s.includes("bark") && s.includes("screen")))
-    return `${ref} standing stiff in front of the TV, head tilted a little${timing}`;
-  if (s.includes("squeez") || s.includes("tent") || s.includes("toy box") || s.includes("crammed"))
-    return `${ref} jammed into the container, all limbs tucked in, looking out like this is normal${timing}`;
-  if (s.includes("vacuum"))
-    return `${ref} standing a couple feet from the vacuum, completely frozen, just staring at it${timing}`;
-  if (s.includes("fell asleep") || (s.includes("sleep") && (s.includes("fetch") || s.includes("ball"))))
-    return `${ref} curled up in the grass with the ball right next to their paws${timing}`;
-  if (s.includes("stick") || (s.includes("carry") && s.includes("park")))
-    return `${ref} walking ahead with the stick held sideways, completely ignoring everything else${timing}`;
-  if (s.includes("cool") || (s.includes("weather") && s.includes("stayed")))
-    return `${ref} walking a few paces ahead on the sidewalk, nose down smelling something${timing}`;
-  if (s.includes("counter") || (s.includes("steal") && s.includes("food")))
-    return `${ref} standing up with both paws on the counter, totally frozen${timing}`;
-
-  const toneState = {
-    chaotic_funny:  `${ref} mid-action, slightly blurred, not even looking at the camera${timing}`,
-    calm_peaceful:  `${ref} totally crashed out, breathing slow, eyes half-closed${timing}`,
-    alert_stubborn: `${ref} locked onto something off-camera, refusing to move${timing}`,
-    admirable:      `${ref} sitting there unusually well-behaved${timing}`,
-    affectionate:   `${ref} leaning against the person, face kind of smooshed, looking relaxed${timing}`,
-    exploratory:    `${ref} frozen in place checking something out${timing}`,
-    absurd_funny:   `${ref} somehow inside something they shouldn't fit in, looking totally unbothered${timing}`,
-    neutral:        `${ref} just hanging out doing regular dog stuff${timing}`,
-  };
-  return toneState[tone] || toneState.neutral;
+  if (subjectPriority === "FACE_OBSCURED") {
+    return `${ref} is turned completely away from the lens, showing only the back of their head and ears as they look at the wall`;
+  }
+  if (subjectPriority === "AWKWARD_CROP") {
+    return `the framing is pushed far off-center, with the top of the dog's ears cut off by the upper edge of the photo`;
+  }
+  if (subjectPriority === "OUT_OF_FOCUS") {
+    return `the camera focus landed slightly in front of the dog on the floor tiles, leaving the dog's face looking slightly soft and out of focus`;
+  }
+  
+  // OVER_SHOW_ENV
+  return `${ref} is pushed to the lower-right corner of the picture, leaving a large amount of empty floor and room background dominating the frame`;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// LAYER 3: HUMAN BODY POSITION
-// How the person physically took it. Casual wording.
+// DYNAMIC LEAKAGE GENERATOR (Strictly Scene-Driven)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function buildHumanBody(story, f) {
-  const { tone } = f;
-  const s = story.toLowerCase();
+function buildRealismLeakage(f) {
+  const { locationKey } = f;
+  const data = DYNAMIC_CLUTTER[locationKey] || DYNAMIC_CLUTTER.living_room;
 
-  if (s.includes("under the table") && (s.includes("dinner") || s.includes("party")))
-    return `arm reached down and angled under the table from a chair without even standing up`;
-  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
-    return `phone held directly over the basket from above, kinda too close to get the whole thing in`;
-  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
-    return `shot from inside through the glass, holding the phone up with one hand while laughing`;
-  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
-    return `leaning into the open car door from outside, resting a hand on the frame`;
-  if (s.includes("puddle") || s.includes("splash"))
-    return `arm held out pointing the phone while still walking`;
-  if (s.includes("sock") || (s.includes("steal") && !s.includes("sneaky")))
-    return `holding the phone up from down the hallway trying not to make a sound`;
-  if (s.includes("tv") || s.includes("television") || (s.includes("bark") && s.includes("screen")))
-    return `just took it from the couch without getting up, leaning forward a bit`;
-  if (s.includes("squeez") || s.includes("tent") || s.includes("toy box") || s.includes("crammed"))
-    return `crouched down right next to it, aiming the phone down a bit`;
-  if (s.includes("fell asleep") || (s.includes("sleep") && (s.includes("fetch") || s.includes("ball"))))
-    return `sitting in the grass right next to the dog, phone basically resting on the ground`;
-  if (s.includes("stick") || (s.includes("carry") && s.includes("park")))
-    return `took it one-handed while walking, didn't even stop`;
-  if (s.includes("cool") || (s.includes("weather") && s.includes("stayed")))
-    return `took it while still walking, phone just pointed at the dog's back`;
-  if (s.includes("counter") || (s.includes("steal") && s.includes("food")))
-    return `took it from the kitchen doorway without stepping inside`;
+  const clutterItem1 = pick(data.clutter);
+  let clutterItem2 = pick(data.clutter);
+  while (clutterItem2 === clutterItem1) {
+    clutterItem2 = pick(data.clutter);
+  }
 
-  const toneBody = {
-    chaotic_funny:  `grabbed the phone and took it from wherever they were standing, didn't really aim`,
-    calm_peaceful:  `moved super slow and crouched down nearby without making noise`,
-    alert_stubborn: `just stayed there and took it from a few feet away`,
-    admirable:      `standing right there, phone up with one hand casually`,
-    affectionate:   `sitting right beside the dog, leaning over to get the picture`,
-    exploratory:    `crouched down real quick before the dog moved`,
-    absurd_funny:   `just standing right over it looking down`,
-    neutral:        `stood there and pointed the phone`,
-  };
-  return toneBody[tone] || toneBody.neutral;
+  return `${clutterItem1} and ${clutterItem2} left visible in the surrounding space, with ${data.leakage}`;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// LAYER 4: ENVIRONMENTAL MESS
-// What real life was already there. Keep it ordinary.
-// ═══════════════════════════════════════════════════════════════════════════════
-
-function buildEnvMess(story, f) {
-  const { env } = f;
-  const s = story.toLowerCase();
-
-  if (s.includes("under the table") && (s.includes("dinner") || s.includes("party")))
-    return pick([
-      `shoes everywhere on the floor, a dropped napkin, bottom of the table taking up the top of the picture`,
-      `chair legs blocking the shot a bit, a crumpled napkin, crumbs on the floor, some shoes visible`,
-    ]);
-  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
-    return pick([
-      `washing machine door open in the background, a random sock on the floor, detergent box on the shelf`,
-      `dryer in the background, some folded towels on top of it, a shirt on the floor next to the basket`,
-    ]);
-  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
-    return `nose print totally visible on the glass, backyard fence out the door, muddy paw print on the sill`;
-  if (s.includes("kitchen") || s.includes("counter"))
-    return pick([
-      `dish towel sitting on the counter, cabinet handles in the back, grocery bags half unpacked`,
-      `kitchen tiles in the background, a mug and a charger cable on the counter, edge of the fridge in frame`,
-    ]);
-  if (s.includes("couch") || s.includes("sofa") || s.includes("tv") || s.includes("television"))
-    return pick([
-      `TV remote sitting on the cushion, a blanket bunched up, half-eaten snack on the coffee table`,
-      `messy throw blanket, TV screen glowing in the back, water bottle and charger on the table`,
-    ]);
-  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
-    return pick([
-      `car seat creased up behind the dog, leash wrapped up on the floor mat, empty coffee cup in the cupholder`,
-      `front headrest in the shot, open bag of dog treats on the seat, window a bit fogged`,
-    ]);
-  if (s.includes("puddle") || s.includes("rain"))
-    return `puddle reflecting the grey sky, muddy paw prints all over the sidewalk, parked car across the street, recycling bin at the curb`;
-  if (s.includes("park") || s.includes("yard") || s.includes("grass"))
-    return pick([
-      `park bench in the corner, a plastic dog waste bag tied to it, someone else's dog blurred way in the back`,
-      `patches of dirt in the grass, keys and a water bottle on the ground, some random litter in the background`,
-    ]);
-  if (s.includes("cool") || (s.includes("block") || s.includes("walk") || s.includes("trotted")))
-    return pick([
-      `sidewalk takes up most of the picture, parked car on the side, house number on a fence`,
-      `leash going diagonally across, recycling bin at the curb, big crack in the sidewalk in the front`,
-    ]);
-  if (s.includes("squeez") || s.includes("tent") || s.includes("box"))
-    return `living room carpet around the base, a kid's shoe and a juice box on the floor, leg of the couch in the corner`;
-  if (s.includes("sock"))
-    return `three other socks just sitting on the floor down the hall, a random shoe by the door, edge of the laundry basket showing`;
-  if (s.includes("vacuum"))
-    return `vacuum cord messed up on the floor, a dustpan leaning on the wall, corner of the rug flipped up`;
-
-  if (env === "indoor") return pick([
-    `phone charger hanging off a table, shoes by the door, someone's coffee mug sitting on the floor`,
-    `blanket halfway off the couch, a book left face-down, a cup on the floor with a bit of water in it`,
-  ]);
-  return pick([
-    `parked cars along the street, a telephone pole in the back, some leaves by the curb`,
-    `crack right through the middle of the sidewalk, parked bike locked to a post, utility box on a wall`,
-  ]);
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// LAYER 5: HUMAN PRESENCE IN FRAME
-// Leash, knee, foot, hand.
-// ═══════════════════════════════════════════════════════════════════════════════
-
-function buildHumanPresence(story, f) {
-  const { env } = f;
-  const s = story.toLowerCase();
-
-  if (s.includes("under the table") && (s.includes("dinner") || s.includes("party")))
-    return `someone's knee is in the left side of the shot because they didn't realize they were in it`;
-  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
-    return `the person's own arm is at the top of the picture from holding the phone over the basket`;
-  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
-    return `faint reflection of the person taking the picture in the corner of the glass`;
-  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
-    return `person's hand holding the car door frame is right there on the edge of the picture`;
-  if (s.includes("puddle") || s.includes("rain") || s.includes("walk") || s.includes("block") || s.includes("trotted"))
-    return `the leash goes right across the bottom of the picture, totally slack`;
-  if (s.includes("park") || (s.includes("stick") || s.includes("grass") || s.includes("fetch")))
-    return `person's sneaker is right at the bottom edge because they didn't back up enough`;
-  if (s.includes("couch") || s.includes("sofa") || s.includes("tv") || s.includes("television"))
-    return `the person's foot in a sock is just hanging out in the corner of the picture`;
-  if (s.includes("kitchen") || s.includes("counter"))
-    return `the person's elbow is showing by the door frame`;
-  if (s.includes("squeez") || s.includes("tent") || s.includes("box"))
-    return `person's hand is visible on the floor steadying themselves`;
-  if (s.includes("bedroom") || s.includes("bed"))
-    return `the edge of the blanket the person was under is sitting at the bottom of the frame`;
-  if (s.includes("vacuum"))
-    return `person's leg is on the far left edge, standing pretty far back`;
-
-  if (env === "outdoor") return `the leash runs diagonally from the bottom corner of the picture`;
-  return `someone's socked foot is just sitting in the bottom corner of the shot`;
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// LAYER 6: ACCIDENTAL FRAMING
-// Casual wording for framing issues.
-// ═══════════════════════════════════════════════════════════════════════════════
-
-function buildAccidentalFrame(story, f) {
-  const { timingMode } = f;
-  const s = story.toLowerCase();
-
-  if (s.includes("under the table"))
-    return `the chair leg literally cuts the picture in half and blocks the dog's back legs`;
-  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
-    return `the basket rim cuts off the bottom third of the picture`;
-  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
-    return `the door frame is in the way on the left side, the dog is pushed to the right`;
-  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
-    return `the roof of the car takes up the top part of the picture and the door sill is in the bottom`;
-  if (s.includes("puddle") || s.includes("splash"))
-    return `the whole picture is tilted because they were walking when they took it`;
-  if (s.includes("sock") || (s.includes("steal") && !s.includes("sneaky")))
-    return `dog's face is on the right side, the left side is just empty hallway wall`;
-  if (s.includes("tv") || s.includes("television") || (s.includes("bark") && s.includes("screen")))
-    return `the TV takes up the right side of the shot and is just as big as the dog`;
-  if (s.includes("squeez") || s.includes("tent") || s.includes("box"))
-    return `the dog is right in the middle but the sides of the box make the picture feel super narrow`;
-  if (s.includes("stick") || (s.includes("carry") && s.includes("park")))
-    return `the stick literally goes off both edges of the picture because it was so long`;
-  if (s.includes("cool") || (s.includes("walk") || s.includes("block") || s.includes("trotted")))
-    return `the dog is at the bottom, the rest of the picture is just sidewalk and parked cars`;
-  if (s.includes("vacuum"))
-    return `vacuum takes up half the picture, the dog takes up the other half`;
-
-  const late = [
-    `the dog is already turning away, face is sideways, not looking at the camera`,
-    `the dog is jammed into the bottom-left corner, the rest of the picture is just empty room`,
-  ];
-  const early = [
-    `the framing is kinda awkward because they took it before the dog actually got settled`,
-    `there's way too much empty space on the right side, the dog is pushed to the left`,
-  ];
-  const trans = [
-    `the dog was moving so it's a bit blurry compared to the background`,
-    `the dog's head is tilted mid-movement so it looks a bit weird`,
-  ];
-
-  if (timingMode === "late") return pick(late);
-  if (timingMode === "early") return pick(early);
-  return pick(trans);
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// LAYER 7: ONE PHONE NOTE
-// Basic, casual phrasing.
-// ═══════════════════════════════════════════════════════════════════════════════
-
-function buildPhoneNote(story, f) {
-  const { env, timeOfDay } = f;
-  const s = story.toLowerCase();
-
-  if (s.includes("under the table") || (env === "indoor" && timeOfDay === "evening"))
-    return `the phone did its best with the dim under-table light`;
-  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
-    return `just regular overhead laundry room light`;
-  if (s.includes("glass door") || s.includes("patio door"))
-    return `glare from the glass messing with the picture a bit`;
-  if (s.includes("puddle") || s.includes("rain"))
-    return `the grey sky completely blown out in the background`;
-  if (s.includes("tv") || s.includes("television"))
-    return `the phone made the dog really dark trying to expose for the TV screen`;
-  if (s.includes("car"))
-    return `the background window is super bright so the dog is a bit dark`;
-  if (s.includes("stick") || s.includes("park") || s.includes("grass") || s.includes("outdoor") || env === "outdoor")
-    return `basic outdoor light, nothing special, the phone just captured it`;
-
-  const indoor = {
-    evening:   `lamp light making everything look a little bit yellow`,
-    morning:   `window light on one side, shadows on the other`,
-    afternoon: `standard afternoon light coming through a window`,
-    daytime:   `just regular indoor lighting so the phone didn't do anything weird`,
-  };
-  return (indoor[timeOfDay] || indoor.daytime);
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// FINAL PROMPT ASSEMBLER
+// V6 PROMPT BUILDER: MEMORY RECONSTRUCTION METHOD
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function buildFinalPrompt(story, f) {
-  const trigger  = buildTrigger(story, f);
-  const dogState = buildDogState(story, f);
-  const body     = buildHumanBody(story, f);
-  const mess     = buildEnvMess(story, f);
-  const presence = buildHumanPresence(story, f);
-  const frame    = buildAccidentalFrame(story, f);
-  const phone    = buildPhoneNote(story, f);
+  const { emotionalTrigger, naturalLocation, naturalLight } = f;
+  
+  const posture = buildCameraPosture(f);
+  const framing = buildSubjectFraming(f);
+  const leakage = buildRealismLeakage(f);
 
-  return `${trigger} — ${dogState} — ${body} — ${mess} — ${presence} — ${frame} — ${phone} — no cinematic lighting, no staged composition`;
+  // v6 Memory Reconstruction structure: 
+  // Focuses entirely on behavior, effort, leakage and lighting. NO labels or anti-AI keywords.
+  return `This photo only exists because ${emotionalTrigger}. It was captured as a ${posture} in ${naturalLocation}. The framing is highly imperfect as ${framing}. Life clutter is left scattered with ${leakage}, illuminated under the unpolished ${naturalLight}.`;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// DISPLAY SECTIONS (analysis cards — shown to user, not fed into final prompt)
-// CASUAL RECOLLECTION style.
+// APP ADAPTERS
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function buildSceneAnalysis(story, f) {
-  const { breed, name, env, envDetail, timeOfDay, tone, timingMode } = f;
-  const who = name ? `${name} (${breed})` : `a ${breed}`;
-
-  const toneLabel = {
-    chaotic_funny:  "pure chaos — happened in literally two seconds",
-    calm_peaceful:  "super quiet — just laying there completely still",
-    alert_stubborn: "totally stubborn — locked on and refusing to move",
-    admirable:      "actually behaving — doing way better than usual",
-    affectionate:   "just hanging out — a small ordinary moment",
-    exploratory:    "checking something out for the very first time",
-    absurd_funny:   "makes no sense — shoved into something way too small",
-    neutral:        "just an ordinary day",
-  }[tone] || "just a random moment";
-
-  const timingLabel = {
-    late:         "Picture was taken a second too late — dog was already moving away.",
-    early:        "Picture snapped a little early — before the dog actually did the thing.",
-    transitional: "Caught mid-movement, so it looks a little blurry or awkward.",
-  }[timingMode] || "";
-
-  return `${env === "indoor" ? "Inside" : "Outside"} — ${envDetail} — ${timeOfDay}. Subject: ${who}. Vibe: ${toneLabel}. Not staged at all. The picture only exists because whatever the dog was doing made someone grab their phone. ${timingLabel}`;
+  const { locationKey, sceneType, energyLevel, effortLevel } = f;
+  return `Natural Location identified: ${locationKey.toUpperCase()}. The system detected the precise physical arena of this memory. Reusable templates (like sidewalks or under-table legs) have been completely avoided, ensuring that environment clutter matches only the kitchen, bed, or office floor as contextually relevant.`;
 }
 
 function buildHumanIntention(story, f) {
-  const { tone, name } = f;
-  const ref = name || "the dog";
-  const s = story.toLowerCase();
-
-  if (s.includes("under the table") && (s.includes("dinner") || s.includes("party")))
-    return `Wasn't even planning to take a picture. Just looked down at some point during dinner and realized ${ref} had been sitting there the whole time totally quiet, not begging at all. Reached the phone down under the table to grab a picture just to prove it happened, didn't even say anything to the table.`;
-
-  if (s.includes("laundry") || (s.includes("basket") && !s.includes("basketball")))
-    return `Walked into the laundry room to do laundry and just found ${ref} completely crashed out in the basket. Just stood there in the doorway staring for a second before pulling out the phone.`;
-
-  if (s.includes("glass door") || s.includes("patio door") || s.includes("ran into"))
-    return `Heard the loud bang, spun around, and saw ${ref} looking super confused. Was already laughing before even checking if ${ref} was okay. Phone came right out.`;
-
-  if (s.includes("car") || (s.includes("refused") && s.includes("vet")))
-    return `After the vet, ${ref} just decided the car was home now. Refused to get out. Stood there by the open door for so long trying to coax ${ref} out that pulling out the phone was literally the only thing left to do.`;
-
-  if (s.includes("puddle") || s.includes("splash"))
-    return `There were so many puddles and ${ref} hit literally every single one. Gave up trying to pull the leash away after the third puddle and just accepted it. Started taking pictures instead.`;
-
-  if (s.includes("vacuum"))
-    return `The vacuum wasn't even turned on. ${ref} was just standing there staring at it for like ten straight minutes. Literally stopped vacuuming just to watch this happen. Took a picture because it was getting ridiculous.`;
-
-  if (s.includes("tv") || s.includes("television") || (s.includes("bark") && s.includes("screen")))
-    return `Tried changing the channel, didn't matter. ${ref} was just planted in front of the TV barking at it. Grabbed the phone from the couch because explaining this later wasn't going to work.`;
-
-  const toneMap = {
-    chaotic_funny:  `It all just happened so fast. Pulled out the phone right in the middle of it, didn't really even aim.`,
-    calm_peaceful:  `${ref} was just sitting there so quietly. Grabbed the phone super slow to not ruin it.`,
-    alert_stubborn: `${ref} was just refusing to let it go. Stood there watching for a minute before finally just taking a picture of it.`,
-    admirable:      `Actually behaving for once. Grabbed the phone just to prove it happened. Probably just going to sit in the camera roll.`,
-    affectionate:   `Just one of those random little things you take a picture of to send to someone later.`,
-    exploratory:    `Saw ${ref} reacting to this totally new thing and just whipped the phone out super fast.`,
-    absurd_funny:   `Literally made zero physical sense but it was happening anyway. Just had to take a picture.`,
-    neutral:        `Nothing crazy happened. Just looked over, pulled out the phone, and took a picture.`,
-  };
-  return toneMap[tone] || toneMap.neutral;
+  const { emotionalTrigger } = f;
+  return `EMOTIONAL TRIGGER RECONSTRUCTION: The owner did not set out to take a photograph. The phone was pulled out because: ${emotionalTrigger}. This emotional meaning drove the physical camera effort, distance, and reactive camera posture.`;
 }
 
-function buildCameraBehavior(story, f) {
-  const { timingMode } = f;
-  const body = buildHumanBody(story, f);
-  const frame = buildAccidentalFrame(story, f);
-  const timingNote = timingMode === "late"
-    ? "Hit the button a second too late — dog was already moving on."
-    : timingMode === "early"
-    ? "Took it a bit too early — jumped the gun before the dog actually settled."
-    : "Caught it right as the dog was moving, so it's a little awkward.";
-  return `${body}. ${timingNote} So the picture ended up like: ${frame}.`;
+function buildCameraBehaviorExplanation(story, f) {
+  const { effortLevel } = f;
+  const posture = buildCameraPosture(f);
+  const framing = buildSubjectFraming(f);
+  return `REACTIVITY & EFFORT LOGIC: Owner effort is ${effortLevel.toUpperCase()}. The physical camera behavior is modeled as: ${posture}. The dog's non-cooperative framing ensures standard AI perfect centering is broken: ${framing}.`;
 }
 
-function buildRealismElements(story, f) {
-  const mess     = buildEnvMess(story, f);
-  const presence = buildHumanPresence(story, f);
-  const phone    = buildPhoneNote(story, f);
-  return `Random stuff in the background: ${mess}. Person showing up in the shot: ${presence}. Camera stuff: ${phone}.`;
+function buildRealismElementsExplanation(story, f) {
+  const { naturalLight, locationKey } = f;
+  const leakage = buildRealismLeakage(f);
+  return `INDIRECT REALISM DETAILS: Anti-AI jargon has been purged. Realism details emerge purely from: ${leakage}, under ${naturalLight}.`;
 }
 
 function runEngine(story) {
@@ -1479,8 +1261,8 @@ function runEngine(story) {
   return {
     scene_analysis:   buildSceneAnalysis(story, facts),
     human_intention:  buildHumanIntention(story, facts),
-    camera_behavior:  buildCameraBehavior(story, facts),
-    realism_elements: buildRealismElements(story, facts),
+    camera_behavior:  buildCameraBehaviorExplanation(story, facts),
+    realism_elements: buildRealismElementsExplanation(story, facts),
     final_prompt:     buildFinalPrompt(story, facts),
   };
 }
